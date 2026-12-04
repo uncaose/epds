@@ -13,11 +13,11 @@ const ok = (l, c) => { console.log(`  ${c ? 'ok  ' : 'FAIL'} ${l}`); if (!c) fai
 
 w('AGENTS.md', 'a\nb\n'); w('CLAUDE.md', 'hello\n'); w('GEMINI.md', 'g\n');
 w('.claude/rules/r.md', 'rule\n'); w('.cursor/rules/c.mdc', 'cur\n'); w('.github/copilot-instructions.md', 'cp\n');
-w('pkg/AGENTS.md', 'nested\n'); w('node_modules/x/AGENTS.md', 'ignored\n'); w('README.md', 'not an instruction file\n');
+w('pkg/AGENTS.md', 'nested\n'); w('node_modules/x/AGENTS.md', 'ignored\n'); w('_archive/CLAUDE.md', 'old\n'); w('test/fixtures/x/CLAUDE.md', 'fx\n'); w('README.md', 'not an instruction file\n');
 const r = spawnSync('node', [bin, d], { encoding: 'utf8' });
 const names = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/rules/r.md', '.cursor/rules/c.mdc', '.github/copilot-instructions.md', 'pkg/AGENTS.md'];
 ok('exit 0 and every instruction file listed', r.status === 0 && names.every((n) => r.stdout.includes(`${n} |`)));
-ok('node_modules and README.md are not listed', !/node_modules|README/.test(r.stdout));
+ok('node_modules, README.md, _archive and fixtures are not listed', !/node_modules|README|_archive|fixtures/.test(r.stdout));
 ok('AGENTS.md row counts 2 lines and 4 bytes', /^AGENTS\.md \| 2 \| 4$/m.test(r.stdout));
 ok('total line sums bytes (4+6+2+5+4+3+7=31)', /^total \| \d+ \| 31 \(7 files\)$/m.test(r.stdout));
 const j = JSON.parse(spawnSync('node', [bin, d, '--json'], { encoding: 'utf8' }).stdout);

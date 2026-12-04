@@ -12,6 +12,7 @@ h1{font-size:1.5rem;margin:.2rem 0}h2{font-size:1.15rem;margin-top:1.6rem}
 .meta{color:#555;font-size:.9rem}
 svg{width:100%;height:auto;display:block;margin:.5rem 0}
 svg rect{fill:#eef2f7;stroke:#7a8aa0}svg rect.now{fill:#ffe9a8;stroke:#b07800;stroke-width:2}
+svg line,svg path{stroke:#7a8aa0;stroke-width:2;fill:none}svg marker path{fill:#7a8aa0;stroke:none}
 svg text{font:12px system-ui,sans-serif;fill:#1a1a1a}
 .lifecycle{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0}
 .lifecycle li{padding:.2rem .6rem;border:1px solid #7a8aa0;border-radius:1rem;background:#eef2f7}
@@ -29,26 +30,37 @@ nav{display:flex;justify-content:space-between;margin-top:2rem}
 <p>[2-4 plain sentences: for whom, what this is, what is true when it is done. Explain each new term in one line the first time it appears.]</p>
 
 <h2>Where this fits (the whole process)</h2>
-<svg viewBox="0 0 640 130" role="img" aria-label="Whole EPDS process">
+<svg viewBox="0 0 330 270" role="img" aria-label="Whole EPDS process, read in order, arrows show the direction">
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
 <rect x="5" y="10" width="140" height="40" rx="6"/><text x="75" y="35" text-anchor="middle">1 intake</text>
 <rect class="now" x="175" y="10" width="140" height="40" rx="6"/><text x="245" y="35" text-anchor="middle">2 design (Now)</text>
-<rect x="345" y="10" width="140" height="40" rx="6"/><text x="415" y="35" text-anchor="middle">3 gate B</text>
-<rect x="495" y="10" width="140" height="40" rx="6"/><text x="565" y="35" text-anchor="middle">4 WBS</text>
-<rect x="5" y="80" width="140" height="40" rx="6"/><text x="75" y="105" text-anchor="middle">5 build</text>
-<rect x="175" y="80" width="140" height="40" rx="6"/><text x="245" y="105" text-anchor="middle">6 test</text>
-<rect x="345" y="80" width="140" height="40" rx="6"/><text x="415" y="105" text-anchor="middle">7 release</text>
-<rect x="495" y="80" width="140" height="40" rx="6"/><text x="565" y="105" text-anchor="middle">8 observe</text>
+<rect x="5" y="80" width="140" height="40" rx="6"/><text x="75" y="105" text-anchor="middle">3 gate B</text>
+<rect x="175" y="80" width="140" height="40" rx="6"/><text x="245" y="105" text-anchor="middle">4 WBS</text>
+<rect x="5" y="150" width="140" height="40" rx="6"/><text x="75" y="175" text-anchor="middle">5 build</text>
+<rect x="175" y="150" width="140" height="40" rx="6"/><text x="245" y="175" text-anchor="middle">6 test</text>
+<rect x="5" y="220" width="140" height="40" rx="6"/><text x="75" y="245" text-anchor="middle">7 release</text>
+<rect x="175" y="220" width="140" height="40" rx="6"/><text x="245" y="245" text-anchor="middle">8 observe</text>
+<line x1="145" y1="30" x2="175" y2="30" marker-end="url(#arr)"/>
+<path d="M245 50V65H75V80" marker-end="url(#arr)"/>
+<line x1="145" y1="100" x2="175" y2="100" marker-end="url(#arr)"/>
+<path d="M245 120V135H75V150" marker-end="url(#arr)"/>
+<line x1="145" y1="170" x2="175" y2="170" marker-end="url(#arr)"/>
+<path d="M245 190V205H75V220" marker-end="url(#arr)"/>
+<line x1="145" y1="240" x2="175" y2="240" marker-end="url(#arr)"/>
 </svg>
 
 <h2>Steps of this document</h2>
-<svg viewBox="0 0 640 70" role="img" aria-label="Order of this step">
-<rect x="5" y="15" width="190" height="40" rx="6"/><text x="100" y="40" text-anchor="middle">1 [first]</text>
-<rect class="now" x="225" y="15" width="190" height="40" rx="6"/><text x="320" y="40" text-anchor="middle">2 [this part] (Now)</text>
-<rect x="445" y="15" width="190" height="40" rx="6"/><text x="540" y="40" text-anchor="middle">3 [last]</text>
+<svg viewBox="0 0 330 170" role="img" aria-label="Order of this step, arrows show the direction">
+<defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<rect x="5" y="5" width="320" height="40" rx="6"/><text x="165" y="30" text-anchor="middle">1 [first]</text>
+<rect class="now" x="5" y="65" width="320" height="40" rx="6"/><text x="165" y="90" text-anchor="middle">2 [this part] (Now)</text>
+<rect x="5" y="125" width="320" height="40" rx="6"/><text x="165" y="150" text-anchor="middle">3 [last]</text>
+<line x1="165" y1="45" x2="165" y2="65" marker-end="url(#arr2)"/>
+<line x1="165" y1="105" x2="165" y2="125" marker-end="url(#arr2)"/>
 </svg>
 
 <h2>Life of the product</h2>
-<ol class="lifecycle"><li>install</li><li>use</li><li>operate</li><li>recover</li><li>remove</li></ol>
+<ol class="lifecycle"><li>install</li><li class="now">use (Now)</li><li>operate</li><li>recover</li><li>remove</li></ol>
 <p class="meta">[Which of these five this document is about, or "before install"].</p>
 
 <h2>Details</h2>

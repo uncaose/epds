@@ -12,7 +12,7 @@ const root = path.resolve(rest[0] || '.');
 if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) { console.error(`instr-audit: not a directory: ${root}`); process.exit(2); }
 
 const NAMES = new Set(['AGENTS.md', 'CLAUDE.md', 'GEMINI.md']);
-const SKIP = new Set(['node_modules', '.git']);
+const SKIP = new Set(['node_modules', '.git', '_archive', 'archive', 'fixtures', 'vendor', 'dist', 'build', '.venv', 'venv']);
 const found = [];
 const files = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => path.join(d, e.name)) : []);
 (function walk(d) {
