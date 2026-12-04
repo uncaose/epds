@@ -26,4 +26,6 @@ Oracle: **exact** = an exact expected value; **invariant** = a rule that holds f
 | M18 | Independent review panel | Blind spots of the author's own review | none-human (reviewers who did not write it) | med: one pass per reviewer | Reviewer roles configured (`/verify` panel); otherwise a single self-review, stated as such | Reviewer roles are configured in `epds/models.json` | rubric scores or written findings per reviewer | [`docs/COMMANDS.md`](COMMANDS.md) `/verify` |
 | M19 | Release full matrix and Go/No-go sign-off | A release candidate that passed only part of what it must | exact (every matrix check passes) | high: the full matrix on the final candidate plus an independent reviewer | A frozen candidate and its frozen input contract | Every release | command + exit per matrix check, plus the GO decision | [`docs/PROTOCOL.md`](PROTOCOL.md) Evidence-first protocol, [verify-resolved-artifact](policies/verify-resolved-artifact.md) |
 
+When the host is Claude Code, run its review command (`/code-review`) from a session other than the one that wrote the code; posting review comments to a pull request is a public action and needs owner approval.
+
 Test levels (unit, screen, app, E2E, acceptance, real-user) and the id that traces them: `docs/policies/test-levels.md`.

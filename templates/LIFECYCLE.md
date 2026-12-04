@@ -36,6 +36,8 @@ The detail-check cell answers: would an ordinary person using this state find it
 |---|---|---|
 | <1> | <answer> | <date> |
 
+Each round also shows: Strongest case against this design: <1 line>.
+
 ## Test conditions
 
 Define each id once here; every test level reuses it (`docs/policies/test-levels.md`).

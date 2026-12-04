@@ -8,7 +8,7 @@ Use once per target project when you want EPDS to inspect the repository and ins
 
 The command must:
 
-1. Diagnose first in read-only mode.
+1. Diagnose first in read-only mode. When the host is Claude Code, optionally run the official `claude-code-setup` plugin for read-only automation recommendations; no code is copied from it.
 2. Preserve existing project-specific rules. Propose the project terms (mid-project: an old → new mapping table) in the first question, apply them only after the user confirms ([policy](policies/project-terms.md)), then continue.
 3. Propose exact file changes.
    Root instruction files come from `templates/AGENTS.template.md` -> `AGENTS.md` and

@@ -22,6 +22,8 @@ Before building, fill the intake (who, what, when, where, why, how, and done cri
 
 **Design cycle.** After gate A build Outline -> Wireframe -> Screen design (per F; `templates/LIFECYCLE.md`). Self-review against Why, Done, Intent conditions and test-condition coverage. Gate B asks "Does this design fit the confirmed intent and direction?" with a mapping table (which Why / Done / condition is reflected where). Answer `fits` -> WBS; `partly off (items)` -> fix only those items, gate B again; `wrong direction` -> redo from Outline. More than 3 fix rounds -> re-confirm the intent (gate A). No human: recommended F answers, all at once, gate B `UNCONFIRMED`.
 
+**Lenses.** The gate A confirmation carries two more lines: "Blindspots: up to 3 risks the owner did not ask about" and "Strongest case against the recommendation: 1 line". The gate B confirmation carries "Strongest case against this design: 1 line". Harsh review is already the critic's job and plain words are already required; a 10x option (a much larger alternative) is offered only when the owner asks. These are slots to fill, not checker rules.
+
 **The shown intake is the restatement** of the owner's goal in the agent's own words; a wrong reading shows before building.
 
 **Why**: Only the owner can say why the work exists and what counts as done; the rest is from evidence. One showing costs one reply instead of many questions; a correction changes the premise of split work, so it is confirmed again.
