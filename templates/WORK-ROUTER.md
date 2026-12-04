@@ -17,7 +17,7 @@ Examples: a user-flow change with a known problem and success criteria.
 
 - Perspectives: Product Owner + Builder + Test Engineer
 - Implementation: after acceptance criteria and non-goals are confirmed
-- Large features: use the delegation layers in `docs/ROLES.md` (lead → domain coordinator → worker); small specified changes go straight to a worker
+- Large features: use the delegation layers in `docs/ROLES.md` (lead → workstream lead → worker); small specified changes go straight to a worker
 - Intake: `templates/intake.md` — intake approved, then decomposition approved, then build; re-confirm on corrections and direction changes (`docs/policies/intake-confirmation.md`)
 - Required: affected user scenario and tests
 
@@ -51,7 +51,7 @@ Examples: PII, payment, authentication, authorization, API key, recording, delet
 Examples: deployment, performance, infrastructure, CI/CD, store submission.
 
 - Perspectives: Release Engineer + Test Engineer + Reality Checker
-- Production deployment: not allowed before independent GO
+- Production deployment: not allowed before Go/No-go sign-off
 - Required: staging, rollback, observability, real-environment evidence
 
 ## GROWTH

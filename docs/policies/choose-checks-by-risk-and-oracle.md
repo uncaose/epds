@@ -14,7 +14,7 @@ Choose which checks a change needs from the methods catalog (`docs/verification-
 
 Other policies that say "apply each requirement where it fits" defer to this section.
 
-**Review-round caps (independent reviewer or critic passes, per item)**: these are upper bounds, not quotas; a review still runs only where a check needs one.
+**Review-round caps (independent code review passes, per item)**: these are upper bounds, not quotas; a review still runs only where a check needs one.
 
 | Level | Plan, spec, design | Everything else |
 |---|---|---|

@@ -28,15 +28,15 @@ These are responsibility boundaries, not mandatory agent or context boundaries. 
 
 | Layer | Does | Does not |
 |---|---|---|
-| Lead | Checks the plan against the request, writes briefs for coordinators, runs gates, merges results, reports to the owner | Implement or write the deliverables directly |
-| Domain coordinator | Breaks one domain's work into confirmed tasks, writes the domain spec, integrates and checks worker results | Do bulk implementation |
+| Lead | Checks the plan against the request, writes briefs for workstream leads, runs gates, merges results, reports to the owner | Implement or write the deliverables directly |
+| Workstream lead | Breaks one workstream's work into confirmed tasks, writes the workstream spec, integrates and checks worker results | Do bulk implementation |
 | Worker | Executes one small, fully specified task and returns evidence | Make design decisions, or change approved design or owner decisions without re-confirmation |
 
 Domains: 1 Planning, 2 Product definition (requirements and decisions), 3 Infrastructure and release (build, CI, deployment, install guides, devices), 4 Design, 5 Engineering design, 6 Security, 7 Implementation, 8 Documentation and manuals.
 
-- Each layer plans with its WBS before working: the lead writes the top WBS from the approved intake, each coordinator expands its branch before dispatching, and each worker confirms or splits its leaf before changing anything (`docs/policies/wbs-first-planning.md`).
+- Each layer plans with its WBS before working: the lead writes the top WBS from the approved intake, each workstream lead expands its branch before dispatching, and each worker confirms or splits its work package before changing anything (`docs/policies/wbs-first-planning.md`).
 - Each layer states the model tier for every unit it dispatches (cheapest tier that can pass the unit's check; top tier only for planning, integration and final judgement); an unstated tier means the cheap tier (`docs/policies/usage-economy.md`).
-- Small, already-specified work goes from the lead straight to a worker; do not add a coordinator for it.
+- Small, already-specified work goes from the lead straight to a worker; do not add a workstream lead for it.
 - Review stays independent: the reviewer of any layer's output is not its author (see `/verify` panel).
 - Concurrency is set by the budget you actually have (usage limits, device and disk limits), not by the number of domains.
 
@@ -53,7 +53,7 @@ In EPDS this pairs with the work classification in `WORK-ROUTER.md` — if the c
 | EXPLORATORY | Discovery (no implementation; start from the problem definition) |
 | STRATEGIC | Judgment (no implementation before owner approval) |
 | SENSITIVE | Protection (risk review + owner approval) |
-| RELEASE | Release (independent GO/NO-GO) |
+| RELEASE | Release (Go/No-go sign-off) |
 | GROWTH | Growth (measurable experiment first) |
 
 ## Note on domain examples

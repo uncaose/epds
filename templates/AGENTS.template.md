@@ -35,7 +35,7 @@ Classify new work using `epds/WORK-ROUTER.md` when available.
 - FEATURE: confirm acceptance criteria and non-goals before implementation
 - EXPLORATORY/STRATEGIC: do not implement before problem, hypothesis, alternatives, minimum experiment, metrics, and approval
 - SENSITIVE: do not change PII, payments, auth, permissions, API keys, external transmission, deletion, or production data before security review and approval
-- RELEASE: do not deploy to production before staging, rollback, observability, and independent GO/NO-GO
+- RELEASE: do not deploy to production before staging, rollback, observability, and Go/No-go sign-off
 
 ## Scope discipline
 
