@@ -35,12 +35,12 @@ Order when writing the WBS: services (root) -> branch 0 shared + one branch per 
 
 **Scheduling.**
 
-- Order units by `depends on` (topological order). A unit whose dependencies are not all `done` stays `todo`; it is never started early.
+- A unit whose dependencies are not all `done` stays `todo`; it is never started early.
 - Run independent units in parallel only within the budget you actually have: usage limits, device and disk limits, and one writer per file. Two units that write the same file are not independent.
 - Update `status` when a unit starts (`doing`), stops on a dependency or a failure (`blocked`, with one line why), and finishes (`done` only with its check evidence; a finished unit whose check did not run is `unverified`).
 - When a unit is blocked or a correction changes scope, re-plan the affected branch: update its rows, dependencies and order, then continue. Re-confirm through the intake whenever `docs/policies/intake-confirmation.md` § Re-confirmation requires it (recorded in § 3 of `templates/intake.md`) before the touched units continue.
 
-**Schedule.** A leaf estimate comes from size reference times (S/M/L) taken as the median of the project's own past `actual` values per size; with no history use a stated default marked `assumption`. Integration rows get their own estimate. Human waits (gate A intent confirmation, gate B design confirmation, release approval) are WBS rows of kind `wait` with an estimate, and are 0 when no human is in the loop. Finish estimate = max(longest `depends on` chain, total work / concurrent lanes) + waits, reported as P50 and P90 (`node <skill dir>/bin/wbs-schedule.mjs [file] [--lanes N]`). Re-run after each branch finishes and report estimate vs actual.
+**Schedule.** A leaf estimate comes from size reference times (S/M/L) taken as the median of the project's own past `actual` values per size; with no history use a stated default marked `assumption`. Integration rows get their own estimate. Human waits (gate A intent confirmation, gate B design confirmation, release approval) are WBS rows of kind `wait` with an estimate, and are 0 when no human is in the loop. `node <skill dir>/bin/wbs-schedule.mjs [file] [--lanes N]` computes the finish estimate (P50 and P90) and fails on an unknown dependency, a cycle or no table. Re-run after each branch finishes and report estimate vs actual.
 
 **Report.** The final report lists every row of the WBS with its status (a parent's status derived from its children as above) and, for each work package, its check evidence (command and exit code, or the steps of a manual check). A unit that is not `done` is never reported as done. A worker's handoff is its own work package rows in the lean-handoff form (`docs/policies/lean-handoff.md`).
 

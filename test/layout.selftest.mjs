@@ -62,24 +62,21 @@ const REQUIRED_POLICIES = [
   }
 }
 
-// ---- case 2: each rule's own sentence in SKILL.md is IDENTICAL (punctuation included) to its
-// docs/policies/<file>.md line 3 (heading blank RULE — the rule sentence is always line 3) — not a
-// truncated paraphrase (L3, docs/absorb-pstack.md item 3 rework). K1 — the index line IS the rule
-// sentence, full detail stays only in docs/policies/<file>.md. P15 strengthening: the sentence must
-// be on the SAME bullet line as that policy's own link, not merely present somewhere else in the
-// file (e.g. reused verbatim in a different section, which would pass a whole-document substring
-// check without actually indexing that rule) ----
+// ---- case 2: PROTOCOL.md indexes each required policy by title + link only; the rule sentence lives ONCE,
+// as line 3 of docs/policies/<file>.md. The link check stays (case 1 and the bullet check below); only the verbatim
+// copy of the sentence in PROTOCOL.md is no longer required (it was a duplicate, not a rule). Each policy file must still
+// carry a non-empty rule sentence on line 3, and no policy bullet may drift back to carrying a copy of it ----
 {
-  const skillMd = fs.readFileSync(path.join(root, 'docs', 'PROTOCOL.md'), 'utf8'); // v3
-  const lines = skillMd.split('\n');
+  const protocolMd = fs.readFileSync(path.join(root, 'docs', 'PROTOCOL.md'), 'utf8');
+  const lines = protocolMd.split('\n');
   for (const name of REQUIRED_POLICIES) {
     const policyText = fs.readFileSync(path.join(root, 'docs', 'policies', name), 'utf8');
     const line3 = policyText.split('\n')[2];
-    ok(`case2 SKILL.md carries docs/policies/${name}:3 verbatim (punctuation included): "${line3.slice(0, 50)}..."`, skillMd.includes(line3));
-    const bulletLine = lines.find((l) => l.includes(`](docs/policies/${name})`));
-    ok(`case2 (P15) the bullet linking docs/policies/${name} contains that same rule sentence`, !!bulletLine && bulletLine.includes(line3));
+    ok(`case2 docs/policies/${name} has a non-empty rule sentence on line 3`, line3.trim().length > 20);
+    const bulletLine = lines.find((l) => l.startsWith('- ') && l.includes(`](docs/policies/${name})`));
+    ok(`case2 PROTOCOL.md has a bullet linking docs/policies/${name} (title + link, no copy of the sentence)`, !!bulletLine && bulletLine.startsWith('- ') && !bulletLine.includes(line3));
   }
-  ok('case2 SKILL.md directs readers to docs/policies/ for full detail', skillMd.includes('Read `docs/policies/`'));
+  ok('case2 PROTOCOL.md directs readers to docs/policies/ for full detail', protocolMd.includes('Read `docs/policies/`'));
 }
 
 // ---- case 3: every templates/<file> docs/COMMANDS.md mentions exists in the source repo (K3) ----

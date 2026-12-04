@@ -47,7 +47,7 @@ export function checkDoc(text, opts = {}) {
   if (fm.updated && !/^\d{4}-\d{2}-\d{2}$/.test(fm.updated)) errs.push(`updated must be YYYY-MM-DD: "${fm.updated}"`);
   // Optional line rule (e.g. a position line): `requireLine` = line prefix, matched inside the front matter only; `since` = docs updated before it are grandfathered.
   if (opts.requireLine && !(opts.since && fm.updated && fm.updated < opts.since)
-      && !text.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1].split(/\r?\n/).some((l) => l.startsWith(opts.requireLine) && l.slice(opts.requireLine.length).trim())) errs.push(`line "${opts.requireLine}" missing or empty (required for docs updated on/after ${opts.since || 'any date'})`);
+      && !hasLine(text.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1].split(/\r?\n/), opts.requireLine)) errs.push(`line "${opts.requireLine}" missing or empty (required for docs updated on/after ${opts.since || 'any date'})`);
   if (slim) {
     if (opts.strict && /\{\{fill\}\}/.test(text)) errs.push('unfilled {{fill}} markers remain (strict)');
     return errs;
@@ -113,6 +113,9 @@ export function buildDoc(kind, name, opts = {}) {
   core = core.replace(/\n---\n\n# /, `\n${extraFm}${kindFm}---\n\n# `);
   return core.replace(/\s+$/, '\n') + read(path.join(tplDir, 'kinds', `${kind}.md`)).replace(/\s+$/, '\n') + (extraBlock ? extraBlock.replace(/\s+$/, '\n') : '');
 }
+
+// A line starting with `prefix` and a non-empty value (shared by template-check --require-line and check-all Position check).
+export const hasLine = (lines, prefix) => lines.some((l) => l.startsWith(prefix) && l.slice(prefix.length).trim());
 
 function opt(argv, name) { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; }
 

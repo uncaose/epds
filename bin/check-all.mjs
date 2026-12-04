@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { epdsLevel } from './level.mjs';
 import { checkLedger } from './doc-id.mjs';
+import { hasLine } from './unified.mjs';
 
 const bin = path.dirname(new URL(import.meta.url).pathname);
 const run = (script, args) => spawnSync(process.execPath, [path.join(bin, script), ...args], { encoding: 'utf8' });
@@ -75,8 +76,11 @@ if (fs.existsSync('GUIDE.md')) {
   }
 }
 
-// Document ids: only when DOCS.md exists (old projects unchanged).
-if (fs.existsSync('DOCS.md')) { const bad = checkLedger('DOCS.md'); add('doc ids', bad.length ? 'fail' : 'pass', bad.slice(0, 3).join('; ') + (bad.length > 3 ? ` (+${bad.length - 3} more)` : '')); }
+// Document ids and Position line: only when DOCS.md exists (old projects unchanged).
+if (fs.existsSync('DOCS.md')) {
+  const noPos = ['intent.md', 'LIFECYCLE.md', 'GUIDE.md'].filter((f) => fs.existsSync(f) && !hasLine(fs.readFileSync(f, 'utf8').split(/\r?\n/), 'Position:'));
+  add('position', noPos.length ? 'fail' : 'pass', noPos.length ? `no "Position:" line in ${noPos.join(', ')}` : '');
+  const bad = checkLedger('DOCS.md'); add('doc ids', bad.length ? 'fail' : 'pass', bad.slice(0, 3).join('; ') + (bad.length > 3 ? ` (+${bad.length - 3} more)` : '')); }
 
 if (lv === 'low') add('a11y', 'skip', 'level low');
 else if (!fs.existsSync('index.html')) add('a11y', 'skip', 'no index.html');

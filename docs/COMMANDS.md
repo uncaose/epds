@@ -41,6 +41,8 @@ Check against `docs/policies/instruction-file-hygiene.md` and `docs/policies/con
 
 Also check whether WBS boundaries or role names are being treated as mandatory agent or context boundaries. For each proposed separation, identify the independent work, independent review, or observed context problem it addresses; for tightly coupled work, check whether handoffs lose decisions or intermediate findings. Report findings and proposed changes without changing execution topology automatically.
 
+Run `node <skill dir>/bin/instr-audit.mjs [dir]` first and last to measure the always-loaded instruction bytes (`docs/policies/instruction-file-hygiene.md`).
+
 Default mode is report-only. Use patch mode only after reviewing the proposed change plan.
 
 ### `/epds-upgrade`

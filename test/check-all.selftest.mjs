@@ -61,6 +61,18 @@ ok('format md only -> html not required', run(mkh('md only', null)).status === 0
 ok('no format row -> html not required', run(mkd(okIntent, lc('w', 't'))).status === 0 && !/html reports/.test(run(mkd(okIntent, lc('w', 't'))).stdout));
 ok('templates/report.html has no external reference and 2+ svg', !/(src|href)="(https?:)?\/\//.test(tplHtml) && (tplHtml.match(/<svg/g) || []).length >= 2);
 
+// Position line (only when DOCS.md exists): intent.md / LIFECYCLE.md / GUIDE.md must carry one.
+const dp = mk();
+fs.writeFileSync(path.join(dp, 'intake.md'), '# Intake: t\nStatus: draft\nPurpose: a tiny app | Done check: node t.js\n');
+fs.writeFileSync(path.join(dp, 'DOCS.md'), '# Docs\n');
+fs.writeFileSync(path.join(dp, 'GUIDE.md'), '# G\n\nbody\n');
+ok('no Position line in GUIDE.md with DOCS.md -> FAIL position naming the file', (() => { const r = run(dp, { EPDS_LEVEL: 'low' }); return /^FAIL position: no "Position:" line in GUIDE\.md/m.test(r.stdout); })());
+fs.writeFileSync(path.join(dp, 'GUIDE.md'), '# G\n\nPosition: x (Now)\n');
+ok('Position line present -> PASS position', /^PASS position/m.test(run(dp, { EPDS_LEVEL: 'low' }).stdout));
+fs.rmSync(path.join(dp, 'DOCS.md'));
+fs.writeFileSync(path.join(dp, 'GUIDE.md'), '# G\n');
+ok('no DOCS.md -> no position check (old projects unchanged)', !/position/.test(run(dp, { EPDS_LEVEL: 'low' }).stdout));
+
 const t = spawnSync('node', [path.join(root, 'bin', 'check-all.mjs'), '--template'], { encoding: 'utf8' });
 ok('--template prints the skeleton', t.status === 0 && /^# Intake:/.test(t.stdout));
 if (fail) process.exit(1);
