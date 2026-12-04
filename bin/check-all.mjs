@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { epdsLevel } from './level.mjs';
+import { checkLedger } from './doc-id.mjs';
 
 const bin = path.dirname(new URL(import.meta.url).pathname);
 const run = (script, args) => spawnSync(process.execPath, [path.join(bin, script), ...args], { encoding: 'utf8' });
@@ -40,6 +41,42 @@ if (intent && fs.existsSync('LIFECYCLE.md')) {
     add('screen design', bad.length ? 'fail' : 'pass', bad.length ? `F make=${make.toLowerCase()}: LIFECYCLE section ${bad.join(' and ')} ${make.toLowerCase() === 'make' ? 'is empty or SKIPPED' : 'is not a SKIPPED (no screen: <form>) line'}` : `F make=${make.toLowerCase()}`);
   }
 }
+
+// Default deliverable GUIDE.md: five sections (filled or SKIPPED), Overview, a diagram.
+if (fs.existsSync('GUIDE.md')) {
+  const g = fs.readFileSync('GUIDE.md', 'utf8');
+  const sec = (re) => { const m = new RegExp(`^## ${re}[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(g); return m && m[1].split('\n').filter((l) => l.trim() && !/^<.*>$/.test(l.trim()) && !/^```/.test(l.trim())).join('\n').trim(); };
+  const bad = [];
+  ['1\\. Install', '2\\. Use', '3\\. Operate', '4\\. Recover', '5\\. Remove'].forEach((h) => { const b = sec(h); if (b === null) bad.push(`missing "## ${h.replace('\\', '')}"`); else if (!b) bad.push(`"## ${h.replace('\\', '')}" is empty (fill it or write SKIPPED (<reason>))`); });
+  if (sec('Overview') === null) bad.push('missing "## Overview"'); else if (!sec('Overview')) bad.push('"## Overview" is empty');
+  const blocks = [...g.matchAll(/^```([^\n]*)\n([\s\S]*?)^```/gm)]; // each fenced block: info string + body
+  if (!blocks.some((b) => /^mermaid\b/.test(b[1]) || b[2].includes('->'))) bad.push('no diagram (fenced mermaid block, or fenced text with ->)');
+  add('guide', bad.length ? 'fail' : 'pass', bad.join('; '));
+}
+
+// Pre-WBS html reports: only when intent F has a `format` row of `md + html` or `html only`.
+{
+  const f = intent && /^###\s+F\.[^\n]*\n([\s\S]*?)(?=^#{1,3}\s|(?![\s\S]))/m.exec(fs.readFileSync(intent, 'utf8'));
+  const fmt = f && ((/^\|\s*format\s*\|\s*([^|]*?)\s*\|/im.exec(f[1]) || [])[1] || '').toLowerCase();
+  if (fmt === 'md + html' || fmt === 'html only') {
+    const bad = [];
+    for (const h of ['intent.html', ...(fs.existsSync('LIFECYCLE.md') ? ['lifecycle.html'] : [])]) {
+      if (!fs.existsSync(h)) { bad.push(`${h}: file missing`); continue; }
+      const t = fs.readFileSync(h, 'utf8');
+      const miss = [];
+      if (!/<h[1-6][^>]*>\s*Overview\b/i.test(t)) miss.push('Overview heading');
+      if ((t.match(/<svg/g) || []).length < 2) miss.push('2 inline <svg');
+      if (!t.includes('(Now)')) miss.push('(Now)');
+      if (!/class\s*=\s*["'][^"']*\blifecycle\b/.test(t)) miss.push('class "lifecycle" element');
+      if (/(?:src|href)\s*=\s*["']?\s*(?:https?:)?\/\//i.test(t) || /@import\s+(?:url\(\s*)?["']?\s*(?:https?:)?\/\//i.test(t)) miss.push('no external src/href/@import (found one)');
+      if (miss.length) bad.push(`${h}: ${miss.join(', ')}`);
+    }
+    add('html reports', bad.length ? 'fail' : 'pass', bad.join('; ') || `format ${fmt}`);
+  }
+}
+
+// Document ids: only when DOCS.md exists (old projects unchanged).
+if (fs.existsSync('DOCS.md')) { const bad = checkLedger('DOCS.md'); add('doc ids', bad.length ? 'fail' : 'pass', bad.slice(0, 3).join('; ') + (bad.length > 3 ? ` (+${bad.length - 3} more)` : '')); }
 
 if (lv === 'low') add('a11y', 'skip', 'level low');
 else if (!fs.existsSync('index.html')) add('a11y', 'skip', 'no index.html');

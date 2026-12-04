@@ -8,6 +8,7 @@ import fs from 'node:fs';
 if (process.argv[2] === '--template') {
   console.log(`# Intake: <title>
 Status: draft
+Doc: <INT-000> r1 · prev: - · next: <id or ->
 (TRIVIAL: replace everything below the Status line with one line: Purpose: <one line> | Done check: <command or observable result>)
 
 ## 1. Intake block
@@ -50,7 +51,8 @@ Status: draft
 | question | answer | recommended because |
 |---|---|---|
 | make | <make or skip> | <reason> |
-| progress | <stepwise or all at once> | <reason> |`);
+| progress | <stepwise or all at once> | <reason> |
+| format | <md + html, html only or md only> | <reason; asked in the first question; no human = md + html> |`);
   process.exit(0);
 }
 
@@ -173,6 +175,7 @@ const [screen = []] = tables('F');
 const fAns = (q) => ((screen.find((r) => r[0].toLowerCase() === q) || [])[1] || '').trim().toLowerCase();
 if (!['make', 'skip'].includes(fAns('make'))) bad.push('screen design: row "make" must be make | skip');
 if (!['stepwise', 'all at once'].includes(fAns('progress'))) bad.push('screen design: row "progress" must be stepwise | all at once');
+if (screen.some((r) => r[0].toLowerCase() === 'format') && !['md + html', 'html only', 'md only'].includes(fAns('format'))) bad.push('screen design: row "format" must be md + html | html only | md only'); // a missing row stays allowed (old intakes)
 
 // Status: approval needs approver and date; approved + a blocked row is refused.
 if (!st.trim() || /^<.*>$/.test(st.trim())) bad.push('status missing');

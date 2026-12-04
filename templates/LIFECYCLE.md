@@ -1,5 +1,7 @@
 # LIFECYCLE
 
+Doc: [LIF-000] r1 · prev: [id or -] · next: [id or -]
+
 ## 1. Outline
 
 Structure: <lines, one per part of the product>. Simple order: first visit -> events -> end -> mistake and way back.

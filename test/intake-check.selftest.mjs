@@ -72,6 +72,9 @@ for (const [label, txt, needle] of negatives) {
   const r = run(txt);
   ok(`negative: ${label} -> non-zero and names it`, r.status === 1 && r.stderr.includes(needle));
 }
+const fmtRow = (v) => mut('| progress | all at once | small product |', `| progress | all at once | small product |\n| format | ${v} | owner asked |`);
+ok('format html only -> exit 0, md + html and md only too', ['html only', 'md + html', 'md only'].every((v) => run(fmtRow(v)).status === 0));
+ok('format pdf -> exit 1 naming the row', (() => { const r = run(fmtRow('pdf')); return r.status === 1 && r.stderr.includes('row "format"'); })());
 ok('valid full intent.md exits 0 and wins over intake.md in no-arg mode', (() => { const d = fs.mkdtempSync(path.join(tmp, 'cwd-')); fs.writeFileSync(path.join(d, 'intent.md'), sample); fs.writeFileSync(path.join(d, 'intake.md'), 'Status: draft\n# broken\n'); return spawnSync('node', [bin], { cwd: d, encoding: 'utf8' }).status === 0; })());
 ok('stepwise and skip are accepted; unavailable -> fallback handling is accepted', run(mut('| make | make |', '| make | skip |').replace('| progress | all at once |', '| progress | stepwise |').replace('| covered |', '| unavailable -> fallback: use X |')).status === 0);
 ok('TRIVIAL one-line intake exits 0', (() => { const r = run('Purpose: Keep notes | Done check: Reload shows the saved note\n'); return r.status === 0; })());
@@ -96,7 +99,7 @@ ok('no-arg: QUESTIONS.md without an intake block exits 1', runIn({ 'QUESTIONS.md
 const tpl = spawnSync('node', [bin, '--template'], { encoding: 'utf8' });
 ok('--template exits 0 and prints sections A and C', tpl.status === 0 && /### A\./.test(tpl.stdout) && /### C\./.test(tpl.stdout) && /## 1\. Intake block/.test(tpl.stdout));
 ok('--template unfilled exits 1', runIn({ 'QUESTIONS.md': tpl.stdout }).status === 1);
-const fill = { '<make or skip>': 'make', '<stepwise or all at once>': 'stepwise', '<S1 quote or assumption: evidence>': 'S1 "x"', '<covered, adds, replaces, unavailable or conflict>': 'covered', '<required or optional>': 'optional', '<class>': 'required', '<decided, open or blocked>': 'decided', '<owner or assumption: evidence>': 'assumption: x' };
+const fill = { '<make or skip>': 'make', '<stepwise or all at once>': 'stepwise', '<md + html, html only or md only>': 'md + html', '<S1 quote or assumption: evidence>': 'S1 "x"', '<covered, adds, replaces, unavailable or conflict>': 'covered', '<required or optional>': 'optional', '<class>': 'required', '<decided, open or blocked>': 'decided', '<owner or assumption: evidence>': 'assumption: x' };
 const filled = tpl.stdout.replace(/<[^<>\n]*>/g, (m) => fill[m] || 'x').replace(/^\(TRIVIAL[^\n]*\n/m, '');
 ok('--template filled exits 0', runIn({ 'QUESTIONS.md': filled }).status === 0);
 ok('--template filled without section E exits 1 naming E', (() => { const r = runIn({ 'QUESTIONS.md': filled.replace(/### E\.[\s\S]*?(?=### F\.)/, '') }); return r.status === 1 && r.stderr.includes('section E missing'); })());

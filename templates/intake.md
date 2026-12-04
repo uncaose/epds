@@ -1,5 +1,7 @@
 # Intake: [work title]
 
+Doc: [INT-000] r1 · prev: - · next: [id or -]
+
 Saved as `intent.md` (the step is still called intake).
 
 Rules, sequence, no-human case: `docs/policies/intake-confirmation.md`. Sequence: section 1 approved -> section 2 approved (may be the same reply) -> build. Silence is not approval.
@@ -72,6 +74,7 @@ Axes: target, organization, end-state, form, infrastructure, ai-model, promotion
 |---|---|---|
 | make | <make or skip> | <reason> |
 | progress | <stepwise or all at once> | <reason> |
+| format | <md + html, html only or md only> | <reason; asked in the first question; no human = md + html> |
 
 ## 2. Decomposition = WBS (proposed after section 1, approved before build)
 

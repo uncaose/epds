@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="doc-id" content="[KIND-000]">
+<title>[Title]</title>
+<!-- Fill every [bracket] by hand. Inline CSS and SVG only: no external src, href or @import. Same base name as the md, lower case (intent.md -> intent.html). -->
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1rem;color:#1a1a1a;background:#fff}
+h1{font-size:1.5rem;margin:.2rem 0}h2{font-size:1.15rem;margin-top:1.6rem}
+.meta{color:#555;font-size:.9rem}
+svg{width:100%;height:auto;display:block;margin:.5rem 0}
+svg rect{fill:#eef2f7;stroke:#7a8aa0}svg rect.now{fill:#ffe9a8;stroke:#b07800;stroke-width:2}
+svg text{font:12px system-ui,sans-serif;fill:#1a1a1a}
+.lifecycle{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0}
+.lifecycle li{padding:.2rem .6rem;border:1px solid #7a8aa0;border-radius:1rem;background:#eef2f7}
+.lifecycle li.now{background:#ffe9a8;border-color:#b07800}
+nav{display:flex;justify-content:space-between;margin-top:2rem}
+</style>
+</head>
+<body>
+<p class="meta">Position: [direction -> intake -> design (Now) -> WBS -> build -> test -> release -> observe]</p>
+<p class="meta">Doc: [KIND-000] r1 · prev: [id or -] · next: [id or -]</p>
+<h1>[Title]</h1>
+<p class="meta">Stage: [stage] · Gate: [A or B] · Confirmation round: [n]</p>
+
+<h2>Overview</h2>
+<p>[2-4 plain sentences: for whom, what this is, what is true when it is done. Explain each new term in one line the first time it appears.]</p>
+
+<h2>Where this fits (the whole process)</h2>
+<svg viewBox="0 0 640 130" role="img" aria-label="Whole EPDS process">
+<rect x="5" y="10" width="140" height="40" rx="6"/><text x="75" y="35" text-anchor="middle">1 intake</text>
+<rect class="now" x="175" y="10" width="140" height="40" rx="6"/><text x="245" y="35" text-anchor="middle">2 design (Now)</text>
+<rect x="345" y="10" width="140" height="40" rx="6"/><text x="415" y="35" text-anchor="middle">3 gate B</text>
+<rect x="495" y="10" width="140" height="40" rx="6"/><text x="565" y="35" text-anchor="middle">4 WBS</text>
+<rect x="5" y="80" width="140" height="40" rx="6"/><text x="75" y="105" text-anchor="middle">5 build</text>
+<rect x="175" y="80" width="140" height="40" rx="6"/><text x="245" y="105" text-anchor="middle">6 test</text>
+<rect x="345" y="80" width="140" height="40" rx="6"/><text x="415" y="105" text-anchor="middle">7 release</text>
+<rect x="495" y="80" width="140" height="40" rx="6"/><text x="565" y="105" text-anchor="middle">8 observe</text>
+</svg>
+
+<h2>Steps of this document</h2>
+<svg viewBox="0 0 640 70" role="img" aria-label="Order of this step">
+<rect x="5" y="15" width="190" height="40" rx="6"/><text x="100" y="40" text-anchor="middle">1 [first]</text>
+<rect class="now" x="225" y="15" width="190" height="40" rx="6"/><text x="320" y="40" text-anchor="middle">2 [this part] (Now)</text>
+<rect x="445" y="15" width="190" height="40" rx="6"/><text x="540" y="40" text-anchor="middle">3 [last]</text>
+</svg>
+
+<h2>Life of the product</h2>
+<ol class="lifecycle"><li>install</li><li>use</li><li>operate</li><li>recover</li><li>remove</li></ol>
+<p class="meta">[Which of these five this document is about, or "before install"].</p>
+
+<h2>Details</h2>
+<p>[Body: tables and short lists. One idea per sentence.]</p>
+
+<nav><a href="[previous document file]">Previous: [id]</a><a href="[next document file]">Next: [id]</a></nav>
+</body>
+</html>

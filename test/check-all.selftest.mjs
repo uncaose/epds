@@ -42,6 +42,25 @@ ok('make=make with SKIPPED sections -> exit 1 naming sections', rm.status === 1 
 ok('make=make with filled sections 2 and 3 -> exit 0', run(mkd(okIntent, lc('login screen: header, list', 'tokens: 16px body, blue accent'))).status === 0);
 ok('make=skip with a filled section 3 -> exit 1', run(mkd(okIntent.replace('| make | make |', '| make | skip |'), lc(SK, 'a design'))).status === 1);
 
+// GUIDE.md (default deliverable) and pre-WBS html reports (intent F format).
+const sec = (n, b = 'text') => `## ${n}\n\n${b}\n\n`;
+const guide = (o = {}) => `# G\n\nPosition: x (Now)\n\n## Overview\n\nfor all\n\n${o.noDiagram ? '' : '```mermaid\nflowchart LR\n  A --> B\n```\n\n'}${sec('1. Install')}${sec('2. Use')}${sec('3. Operate', 'SKIPPED (no running service: CLI)')}${sec('4. Recover')}${o.noRemove ? '' : sec('5. Remove')}`;
+const mkg = (g) => { const d = mkd(okIntent, lc('w', 't')); fs.writeFileSync(path.join(d, 'GUIDE.md'), g); return d; };
+ok('GUIDE.md complete -> exit 0, guide PASS', (() => { const r = run(mkg(guide())); return r.status === 0 && /^PASS guide/m.test(r.stdout); })());
+ok('GUIDE.md missing Remove -> exit 1 naming it', (() => { const r = run(mkg(guide({ noRemove: true }))); return r.status === 1 && /^FAIL guide: missing "## 5\. Remove"/m.test(r.stdout); })());
+ok('GUIDE.md without diagram -> exit 1', (() => { const r = run(mkg(guide({ noDiagram: true }))); return r.status === 1 && /no diagram/.test(r.stdout); })());
+ok('GUIDE.md with an empty section -> exit 1', run(mkg(guide().replace('## 2. Use\n\ntext', '## 2. Use\n\n'))).status === 1);
+const withFmt = (v) => okIntent.replace('| progress | all at once | small product |', `| progress | all at once | small product |\n| format | ${v} | owner |`);
+const tplHtml = fs.readFileSync(path.join(root, 'templates', 'report.html'), 'utf8');
+const mkh = (fmt, html, life = lc('w', 't')) => { const d = mkd(withFmt(fmt), life); if (html !== null) { fs.writeFileSync(path.join(d, 'intent.html'), html); fs.writeFileSync(path.join(d, 'lifecycle.html'), html); } return d; };
+ok('format md + html with the filled template -> exit 0, html PASS', (() => { const r = run(mkh('md + html', tplHtml)); return r.status === 0 && /^PASS html reports/m.test(r.stdout); })());
+ok('format md + html without html files -> exit 1 naming them', (() => { const r = run(mkh('md + html', null)); return r.status === 1 && /intent\.html: file missing/.test(r.stdout); })());
+ok('html with external script src -> exit 1', (() => { const r = run(mkh('html only', tplHtml.replace('</head>', '<script src="https://cdn.example/x.js"></script></head>'))); return r.status === 1 && /external/.test(r.stdout); })());
+ok('html with one svg -> exit 1 naming the file', (() => { const r = run(mkh('md + html', tplHtml.replace(/<svg[\s\S]*?<\/svg>/, ''))); return r.status === 1 && /intent\.html: 2 inline <svg/.test(r.stdout); })());
+ok('format md only -> html not required', run(mkh('md only', null)).status === 0);
+ok('no format row -> html not required', run(mkd(okIntent, lc('w', 't'))).status === 0 && !/html reports/.test(run(mkd(okIntent, lc('w', 't'))).stdout));
+ok('templates/report.html has no external reference and 2+ svg', !/(src|href)="(https?:)?\/\//.test(tplHtml) && (tplHtml.match(/<svg/g) || []).length >= 2);
+
 const t = spawnSync('node', [path.join(root, 'bin', 'check-all.mjs'), '--template'], { encoding: 'utf8' });
 ok('--template prints the skeleton', t.status === 0 && /^# Intake:/.test(t.stdout));
 if (fail) process.exit(1);
