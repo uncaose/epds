@@ -18,6 +18,6 @@ Lead the report with the verdict: for a comparison, faster, slower, no measurabl
 
 On a shared machine, attribute CPU and memory only to the process tree the measurement itself started; other load on the host is context, not a cause. When outside contention makes the number impossible to attribute, keep the result as inconclusive rather than calling it a regression or a failure of the work under test.
 
-**Why**: A number travels further than its caveats. An untuned side, an uncounted error or work that never ran produces a clean-looking figure that drives a wrong decision, and the cost of checking these few questions is far smaller than the cost of acting on the wrong figure. (docs/absorb-pstack.md — pstack's `benchmark-checklist` skill, `skills/benchmark-checklist/SKILL.md` at `cursor/plugins` commit `a5539b1`, 2026-11-12; restated in EPDS's own words, not copied.)
+**Why**: A number travels further than its caveats. An untuned side, an uncounted error or work that never ran produces a clean-looking figure that drives a wrong decision, and the cost of checking these few questions is far smaller than the cost of acting on the wrong figure. (Source: `docs/absorb-pstack.md`.)
 
 Referenced from: `docs/PROTOCOL.md` — see `docs/policies/README.md` for why these are separate files.

@@ -9,6 +9,6 @@ A verification counts only if:
 - **Its scope is stated.** Say what is covered, under which bounds and assumptions, and what is not. A pass covers the model or the bound, not the system.
 - **It records what it describes.** Keep the covered files/functions and the commit at which the verification was last confirmed to describe them. When covered code changes after that commit, re-confirm before trusting a pass: a check that still passes on a stale description is the dangerous case. Classify each recheck as in sync, updated, bug, or blocked, and keep verification updates in a change separate from product fixes.
 
-**Why**: Tests check the cases someone thought to write; ordering and retry bugs live in the cases nobody wrote, and they survive large green suites. A pass that has never failed, or that describes code which has since changed, proves nothing while looking like proof. (docs/absorb-pstack.md — pstack's `create-formal-verification-skill` and `maintain-formal-verification-skill`, `skills/*/SKILL.md` at `cursor/plugins` commit `34b1b7c`, 2026-10-27; restated in EPDS's own words, not copied.)
+**Why**: Tests check the cases someone thought to write; ordering and retry bugs live in the cases nobody wrote, and they survive large green suites. A pass that has never failed, or that describes code which has since changed, proves nothing while looking like proof. (Source: `docs/absorb-pstack.md`.)
 
 Referenced from: `docs/PROTOCOL.md` — see `docs/policies/README.md` for why these are separate files.

@@ -20,8 +20,7 @@ The trust rules for such a model (maps to real code, seen to fail, stated bounds
 - Where it can, compare by image diff on the same surface and size. A nonzero diff is a failure to investigate, not a judgment call made by eye.
 - Do not edit the baseline, the diff harness or the component structure to make a diff pass. If the baseline itself looks wrong, stop work on that component and ask the owner; when no owner can answer, record visual parity for it as Unverified and continue with other work instead of editing the baseline.
 - Change one component at a time, shared building blocks first, so each diff points at one change.
-- Where the project has no way to capture and diff screenshots, report visual parity as `Unverified` rather than claiming it by eye.
 
-**Why**: Multi-step flows break in orders nobody wrote a test for, and the shortest path to a broken state is the clearest bug report a non-engineer can judge. UI regressions are invisible to a reviewer comparing by eye, and a baseline taken after the change, or edited to match, silently turns the spec into whatever the code now does. (docs/absorb-pstack.md — pstack's `statechart` skill and `visual-parity` playbook, `skills/statechart/SKILL.md` and `skills/poteto-mode/playbooks/visual-parity.md` at `cursor/plugins` commit `a5539b1`, 2026-11-12; restated in EPDS's own words, not copied.)
+**Why**: Multi-step flows break in orders nobody wrote a test for, and the shortest path to a broken state is the clearest bug report a non-engineer can judge. UI regressions are invisible to a reviewer comparing by eye, and a baseline taken after the change, or edited to match, silently turns the spec into whatever the code now does. (Source: `docs/absorb-pstack.md`.)
 
 Referenced from: `docs/PROTOCOL.md` — see `docs/policies/README.md` for why these are separate files.
