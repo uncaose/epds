@@ -16,11 +16,15 @@ const lv = epdsLevel();
 const rows = [];
 const add = (name, st, note = '') => { rows.push(st); console.log(`${st.toUpperCase()} ${name}${note ? `: ${note}` : ''}`); };
 
+// Small task (intake carries `Size: small`): intake lives in QUESTIONS.md; lifecycle, screen design, guide, html reports, doc ids and position are skipped.
+const intakeFile = ['intent.md', 'intake.md', 'QUESTIONS.md'].find((f) => fs.existsSync(f));
+const small = !!intakeFile && /^Size:[ \t]*small\b/mi.test(fs.readFileSync(intakeFile, 'utf8'));
 const ir = run('intake-check.mjs', []);
 add('intake', ir.status === 0 ? 'pass' : 'fail', ir.status === 0 ? '' : sh(ir));
 
-if (lv === 'low') add('lifecycle', 'skip', 'level low');
-else if (!fs.existsSync('LIFECYCLE.md')) add('lifecycle', 'fail', 'LIFECYCLE.md missing');
+if (small) add('lifecycle', 'skip', 'small task');
+else if (lv === 'low') add('lifecycle', 'skip', 'level low');
+else if (!fs.existsSync('LIFECYCLE.md')) add('lifecycle', 'fail', 'LIFECYCLE.md missing: write it with a `| state | ... |` table, one row per state (templates/LIFECYCLE.md)');
 else if (lv === 'high') { const r = run('check.mjs', ['LIFECYCLE.md']); add('lifecycle', r.status === 0 ? 'pass' : 'fail', sh(r)); }
 else {
   let body = fs.readFileSync('LIFECYCLE.md', 'utf8').split(/^## Example.*$/m)[0];
@@ -31,7 +35,7 @@ else {
 
 // Screen design: intent F `make` decides whether LIFECYCLE sections 2 and 3 are filled or exactly a SKIPPED line.
 const intent = ['intent.md', 'intake.md'].find((f) => fs.existsSync(f));
-if (intent && fs.existsSync('LIFECYCLE.md')) {
+if (!small && intent && fs.existsSync('LIFECYCLE.md')) {
   const fm = /^###\s+F\.[^\n]*\n([\s\S]*?)(?=^#{1,3}\s|(?![\s\S]))/m.exec(fs.readFileSync(intent, 'utf8'));
   const make = fm && (/^\|\s*make\s*\|\s*([^|]*?)\s*\|/im.exec(fm[1]) || [])[1];
   if (make && /^(make|skip)$/i.test(make)) {
@@ -39,12 +43,12 @@ if (intent && fs.existsSync('LIFECYCLE.md')) {
     const sec = (n) => ((new RegExp(`^## ${n}\\.[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(lc) || [])[1] || '').split('\n').filter((l) => l.trim() && !/^<.*>$/.test(l.trim())).join('\n').trim();
     const skipped = (t) => /^SKIPPED \(no screen: [^<>()]*\S[^<>()]*\)$/.test(t);
     const bad = [2, 3].filter((n) => (make.toLowerCase() === 'make' ? !sec(n) || /^SKIPPED/.test(sec(n)) : !skipped(sec(n))));
-    add('screen design', bad.length ? 'fail' : 'pass', bad.length ? `F make=${make.toLowerCase()}: LIFECYCLE section ${bad.join(' and ')} ${make.toLowerCase() === 'make' ? 'is empty or SKIPPED' : 'is not a SKIPPED (no screen: <form>) line'}` : `F make=${make.toLowerCase()}`);
+    add('screen design', bad.length ? 'fail' : 'pass', bad.length ? `F make=${make.toLowerCase()}: LIFECYCLE section ${bad.join(' and ')} ${make.toLowerCase() === 'make' ? 'is empty or SKIPPED: fill it with the screen layout / design tokens' : 'is not a SKIPPED (no screen: <form>) line: replace it with `SKIPPED (no screen: <form>)`'}` : `F make=${make.toLowerCase()}`);
   }
 }
 
 // Default deliverable GUIDE.md: five sections (filled or SKIPPED), Overview, a diagram.
-if (fs.existsSync('GUIDE.md')) {
+if (!small && fs.existsSync('GUIDE.md')) {
   const g = fs.readFileSync('GUIDE.md', 'utf8');
   const sec = (re) => { const m = new RegExp(`^## ${re}[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(g); return m && m[1].split('\n').filter((l) => l.trim() && !/^<.*>$/.test(l.trim()) && !/^```/.test(l.trim())).join('\n').trim(); };
   const bad = [];
@@ -57,7 +61,7 @@ if (fs.existsSync('GUIDE.md')) {
 
 // Pre-WBS html reports: only when intent F has a `format` row of `md + html` or `html only`.
 {
-  const f = intent && /^###\s+F\.[^\n]*\n([\s\S]*?)(?=^#{1,3}\s|(?![\s\S]))/m.exec(fs.readFileSync(intent, 'utf8'));
+  const f = !small && intent && /^###\s+F\.[^\n]*\n([\s\S]*?)(?=^#{1,3}\s|(?![\s\S]))/m.exec(fs.readFileSync(intent, 'utf8'));
   const fmt = f && ((/^\|\s*format\s*\|\s*([^|]*?)\s*\|/im.exec(f[1]) || [])[1] || '').toLowerCase();
   if (fmt === 'md + html' || fmt === 'html only') {
     const bad = [];
@@ -77,9 +81,9 @@ if (fs.existsSync('GUIDE.md')) {
 }
 
 // Document ids and Position line: only when DOCS.md exists (old projects unchanged).
-if (fs.existsSync('DOCS.md')) {
+if (!small && fs.existsSync('DOCS.md')) {
   const noPos = ['intent.md', 'LIFECYCLE.md', 'GUIDE.md'].filter((f) => fs.existsSync(f) && !hasLine(fs.readFileSync(f, 'utf8').split(/\r?\n/), 'Position:'));
-  add('position', noPos.length ? 'fail' : 'pass', noPos.length ? `no "Position:" line in ${noPos.join(', ')}` : '');
+  add('position', noPos.length ? 'fail' : 'pass', noPos.length ? `no "Position:" line in ${noPos.join(', ')}: add a line \`Position: <where this sits> (Now)\`` : '');
   const bad = checkLedger('DOCS.md'); add('doc ids', bad.length ? 'fail' : 'pass', bad.slice(0, 3).join('; ') + (bad.length > 3 ? ` (+${bad.length - 3} more)` : '')); }
 
 if (lv === 'low') add('a11y', 'skip', 'level low');

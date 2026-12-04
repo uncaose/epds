@@ -73,6 +73,17 @@ fs.rmSync(path.join(dp, 'DOCS.md'));
 fs.writeFileSync(path.join(dp, 'GUIDE.md'), '# G\n');
 ok('no DOCS.md -> no position check (old projects unchanged)', !/position/.test(run(dp, { EPDS_LEVEL: 'low' }).stdout));
 
+// Small task (H1420): intake in QUESTIONS.md only (from `--template small`) + index.html -> exit 0 first call, no intent/LIFECYCLE; large stays strict.
+const tplSmall = spawnSync('node', [path.join(root, 'bin', 'intake-check.mjs'), '--template', 'small'], { encoding: 'utf8' }).stdout;
+const fillSmall = tplSmall.replace('<title>', 't').replace('Status: draft', 'Status: approved').replace(/<one line>/, 'tiny app').replace(/<command or observable result>/, 'page loads');
+const ds = mk(); fs.writeFileSync(path.join(ds, 'QUESTIONS.md'), fillSmall); fs.writeFileSync(path.join(ds, 'index.html'), '<html></html>');
+const rsm = run(ds);
+ok('small: QUESTIONS.md + index.html only -> exit 0, lifecycle skipped, no screen/guide/html checks', rsm.status === 0 && /^PASS intake/m.test(rsm.stdout) && /^SKIP lifecycle: small task/m.test(rsm.stdout) && !/screen design|guide|html reports|position|doc ids/.test(rsm.stdout));
+ok('small: unfilled --template small -> exit 1 (checks stay real)', run((() => { const d = mk(); fs.writeFileSync(path.join(d, 'QUESTIONS.md'), tplSmall); return d; })()).status === 1);
+ok('small marker absent: same QUESTIONS.md without Size -> lifecycle still required (exit 1, names the fix)', (() => { const d = mk(); fs.writeFileSync(path.join(d, 'QUESTIONS.md'), fillSmall.replace('Size: small\n', '')); const r = run(d); return r.status === 1 && /^FAIL lifecycle: LIFECYCLE\.md missing: write it/m.test(r.stdout); })());
+ok('large: missing intake message names the fix', /^FAIL intake: .*no intake found: write QUESTIONS\.md/m.test(r2.stdout));
+ok('large: DOCS.md position/doc-id checks still run when not small', (() => { const d = mk(); fs.writeFileSync(path.join(d, 'intake.md'), '# Intake: t\nStatus: draft\nPurpose: a | Done check: b\n'); fs.writeFileSync(path.join(d, 'DOCS.md'), '# Docs\n'); fs.writeFileSync(path.join(d, 'GUIDE.md'), '# G\n'); return /^FAIL position/m.test(run(d, { EPDS_LEVEL: 'low' }).stdout); })());
+
 const t = spawnSync('node', [path.join(root, 'bin', 'check-all.mjs'), '--template'], { encoding: 'utf8' });
 ok('--template prints the skeleton', t.status === 0 && /^# Intake:/.test(t.stdout));
 if (fail) process.exit(1);
