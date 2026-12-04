@@ -77,9 +77,9 @@ Axes: target, organization, end-state, form, infrastructure, ai-model, promotion
 
 Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. Split to the smallest unit (`docs/policies/wbs-first-planning.md`); start a unit only when its `depends on` ids are `done`. TRIVIAL: one row.
 
-| id | parent | unit | kind | axis | layer | owner of the decision | depends on | size | tier | wait reason | verify condition | status |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| <1.2.3> | <1.2> | <one verifiable change> | <kind> | <axis> | <layer> | <owner> | <ids or -> | <S/M/L> | <cheap/mid/top> | <empty if running> | <check id> <method>: <command + exit code> | <todo/doing/blocked/done/unverified> |
+| id | parent | unit | kind | axis | layer | owner of the decision | depends on | size | estimate (P50/P90 min) | tier | wait reason | verify condition | status | actual (min) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| <1.2.3> | <1.2> | <one verifiable change> | <kind> | <axis> | <layer> | <owner> | <ids or -> | <S/M/L> | <P50/P90 or one number> | <cheap/mid/top> | <empty if running> | <check id> <method>: <command + exit code> | <todo/doing/blocked/done/unverified> | <minutes when done> |
 
 ## 3. Corrections
 
