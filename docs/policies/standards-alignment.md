@@ -6,7 +6,7 @@ EPDS deliverables are aligned with, not conformant to, the standards below; neve
 
 **How**: Use this table to name the standard side of a deliverable.
 
-| EPDS deliverable | standard (edition) | name in the standard |
+| EPDS deliverable | standard (latest edition as of the check date) | name in the standard |
 |---|---|---|
 | intent.md Sources / Why / Done | ISO/IEC/IEEE 29148:2018 | stakeholder requirements specification, acceptance criteria |
 | intent.md Intent conditions (standard kind) | ISO/IEC 25010:2023 | product quality characteristics |
@@ -19,7 +19,7 @@ EPDS deliverables are aligned with, not conformant to, the standards below; neve
 | real-user test | ISO 9241-11:2018, ISO 25062:2025 | effectiveness, efficiency, satisfaction; usability evaluation report (Common Industry Format) |
 | whole flow | ISO/IEC/IEEE 12207:2026, ISO/IEC/IEEE 15289:2019 | software life cycle processes; life-cycle information items |
 
-Editions checked: 2026-12-04. 29148, 15289, 21502 and 21511 are under revision; re-check editions before quoting them.
+**Edition**: the baseline is the latest published edition of each standard (drafts such as CD or DIS do not count). The editions above were the latest on 2026-12-04; 29148, 15289, 21502 and 21511 are under revision. Before quoting a standard, check its catalogue page and write the edition used and the check date in the deliverable. Pin an older or specific edition only when an Intent condition requires it (for example a contract or regulator names one), with its source.
 
 **Not adopted**:
 - The full 29119-3 document set: too heavy; EPDS uses tables and exit codes.
