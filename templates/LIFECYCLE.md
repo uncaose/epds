@@ -1,5 +1,9 @@
 # LIFECYCLE
 
+## 1. Outline
+
+Structure: <lines, one per part of the product>. Simple order: first visit -> events -> end -> mistake and way back.
+
 Pick the one thing the request is really about. Walk it through its whole life, one row per state or event: first visit (empty) -> each event -> end -> after the end (return visit, next cycle) -> a mistake and the way back. Fill every cell. Delete this paragraph and the Example section when done. Gate: `node <skill dir>/bin/check.mjs LIFECYCLE.md` (exit 1 while any cell is empty, has no exit code, or records a non-zero one). Rows are re-run, not just read: a `check.mjs [<html>] <checks>.json` command is executed again by the gate (a missing json or a failing re-run fails the row); rows it cannot re-run are counted as "N rows not re-run".
 
 | state | what the user sees and can do | works check | common-sense usability & detail check | how executed (command + exit code) |
@@ -15,6 +19,20 @@ A "stays after reopening" row covers state changes too (an item completed, delet
 The "works check" cell starts with the check id that the intake's verify condition gives the same check (`docs/policies/choose-checks-by-risk-and-oracle.md` § Traceability); the "how executed" cell stays as SKILL.md defines it for the level.
 
 The detail-check cell answers: would an ordinary person using this state find it obvious what to do, see the result of each action, and find every value, label and message correct and tidy? Is there a way back from a dead end or a wrong entry?
+
+## 2. Wireframe
+
+<fill when intent F `make` = make, else exactly: SKIPPED (no screen: <form>)>
+
+## 3. Screen design
+
+<fill when intent F `make` = make, else exactly: SKIPPED (no screen: <form>)>
+
+## Design confirmations
+
+| round | answer (fits / partly off: items / wrong direction) | date |
+|---|---|---|
+| <1> | <answer> | <date> |
 
 ## Example (delete this section) - a flashcard quiz
 

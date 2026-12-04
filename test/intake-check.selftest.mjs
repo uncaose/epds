@@ -17,8 +17,9 @@ const mut = (from, to) => { if (!sample.includes(from)) throw new Error(`sample 
 
 ok('full sample exits 0', run(sample).status === 0);
 const ac = fs.readFileSync(path.join(root, 'test', 'fixtures', 'intake-ac.md'), 'utf8');
-ok('A + C only (no section B), approved, exits 0', !/### B/.test(ac) && run(ac).status === 0);
-ok('A + C with B heading and no rows exits 0', run(ac.replace('### C.', '### B. Decision axes\n\n### C.')).status === 0);
+const rAc = run(ac);
+ok('no section B fails naming form and infrastructure', !/### B/.test(ac) && rAc.status === 1 && /axis form: row missing/.test(rAc.stderr) && /axis infrastructure: row missing/.test(rAc.stderr));
+ok('B heading with no rows fails naming form', (() => { const r = run(ac.replace('### C.', '### B. Decision axes\n\n### C.')); return r.status === 1 && /axis form: row missing/.test(r.stderr); })());
 ok('blocked row with non-approved status exits 0 and is reported', (() => { const r = run(mut('intake approved by owner on 2026-01-02', 'draft').replace('| required | owner | decided |\n| form', '| required | owner | blocked |\n| form')); return r.status === 0 && /blocked/.test(r.stdout); })());
 
 const negatives = [
@@ -57,12 +58,22 @@ const negatives = [
   ['end state open-source (hyphen) still needs feedback', sample.replace(/GitHub only/g, 'open-source'), 'feedback'],
   ['A + C only with a missing stage row', ac.replace(/\| 1 \| notes persist[^\n]*\n/, ''), 'stages: no rows'],
   ['A + C only, present B row with bare N/A', ac.replace('### C.', '### B. Decision axes\n\n| group | axis | value | class | source | state |\n|---|---|---|---|---|---|\n| x | organization | N/A | N/A | assumption: none | decided |\n\n### C.'), 'N/A without a reason'],
+  ['missing section E', sample.replace(/\n### E\.[\s\S]*?(?=\n### F\.)/, ''), 'section E missing'],
+  ['E handling word not one of the five', mut('| S1 "I keep losing my notes" | covered |', '| S1 "I keep losing my notes" | maybe |'), 'handling must be'],
+  ['E source neither S<n> nor assumption', mut('| S1 "I keep losing my notes" | covered |', '| the owner said so | covered |'), 'source must be S<n>'],
+  ['missing form row', mut('| form | form | static web page | required | assumption: one-line request | decided |\n', ''), 'axis form: row missing'],
+  ['missing infrastructure row', mut('| infra | infrastructure+ai-model+promotion+feedback | N/A: not a service, no AI, not public | N/A | assumption: end-state | decided |\n', ''), 'axis infrastructure: row missing'],
+  ['section 0 without rows', mut('| S1 | "I keep losing my notes" |\n', ''), 'section 0 has no rows'],
+  ['F make not make or skip', mut('| make | make |', '| make | maybe |'), 'row "make"'],
+  ['F progress not stepwise or all at once', mut('| progress | all at once |', '| progress | later |'), 'row "progress"'],
   ['empty template', fs.readFileSync(path.join(root, 'templates', 'intake.md'), 'utf8'), 'failure(s)']
 ];
 for (const [label, txt, needle] of negatives) {
   const r = run(txt);
   ok(`negative: ${label} -> non-zero and names it`, r.status === 1 && r.stderr.includes(needle));
 }
+ok('valid full intent.md exits 0 and wins over intake.md in no-arg mode', (() => { const d = fs.mkdtempSync(path.join(tmp, 'cwd-')); fs.writeFileSync(path.join(d, 'intent.md'), sample); fs.writeFileSync(path.join(d, 'intake.md'), 'Status: draft\n# broken\n'); return spawnSync('node', [bin], { cwd: d, encoding: 'utf8' }).status === 0; })());
+ok('stepwise and skip are accepted; unavailable -> fallback handling is accepted', run(mut('| make | make |', '| make | skip |').replace('| progress | all at once |', '| progress | stepwise |').replace('| covered |', '| unavailable -> fallback: use X |')).status === 0);
 ok('TRIVIAL one-line intake exits 0', (() => { const r = run('Purpose: Keep notes | Done check: Reload shows the saved note\n'); return r.status === 0; })());
 ok('escaped pipe inside a cell exits 0', run(mut('reload and count', 'reload \\| count')).status === 0);
 ok('real name with spaces approves', run(mut('by owner on', 'by Alex Kim on')).status === 0);
@@ -85,7 +96,10 @@ ok('no-arg: QUESTIONS.md without an intake block exits 1', runIn({ 'QUESTIONS.md
 const tpl = spawnSync('node', [bin, '--template'], { encoding: 'utf8' });
 ok('--template exits 0 and prints sections A and C', tpl.status === 0 && /### A\./.test(tpl.stdout) && /### C\./.test(tpl.stdout) && /## 1\. Intake block/.test(tpl.stdout));
 ok('--template unfilled exits 1', runIn({ 'QUESTIONS.md': tpl.stdout }).status === 1);
-ok('--template filled exits 0', runIn({ 'QUESTIONS.md': tpl.stdout.replace(/<[^<>\n]*>/g, (m) => (/^<(title|why now)>$/.test(m) ? m : 'x')).replace('<title>', 'T').replace('<why now>', 'x').replace(/^\(TRIVIAL[^\n]*\n/m, '') }).status === 0);
+const fill = { '<make or skip>': 'make', '<stepwise or all at once>': 'stepwise', '<S1 quote or assumption: evidence>': 'S1 "x"', '<covered, adds, replaces, unavailable or conflict>': 'covered', '<required or optional>': 'optional', '<class>': 'required', '<decided, open or blocked>': 'decided', '<owner or assumption: evidence>': 'assumption: x' };
+const filled = tpl.stdout.replace(/<[^<>\n]*>/g, (m) => fill[m] || 'x').replace(/^\(TRIVIAL[^\n]*\n/m, '');
+ok('--template filled exits 0', runIn({ 'QUESTIONS.md': filled }).status === 0);
+ok('--template filled without section E exits 1 naming E', (() => { const r = runIn({ 'QUESTIONS.md': filled.replace(/### E\.[\s\S]*?(?=### F\.)/, '') }); return r.status === 1 && r.stderr.includes('section E missing'); })());
 
 // a11y-check with no resolvable playwright-core: exit 2 and exactly one stderr line.
 const a11y = spawnSync('node', [path.join(root, 'bin', 'a11y-check.mjs'), path.join(root, 'test', 'fixtures', 'intake-ok.md')], { cwd: tmp, encoding: 'utf8', env: { ...process.env, EPDS_A11Y_MODULES: tmp } });

@@ -4,6 +4,12 @@ Status: intake approved by owner on 2026-01-02
 
 ## 1. Intake block
 
+### 0. Sources
+
+| # | raw input |
+|---|---|
+| S1 | "I keep losing my notes" |
+
 ### A. Why chain
 
 | field | value |
@@ -24,3 +30,16 @@ Status: intake approved by owner on 2026-01-02
 | stage | goal | done check | resources | end state | condition to go on |
 |---|---|---|---|---|---|
 | 1 | notes persist | `node check.mjs index.html checks.json` exits 0 | 1 day, 0 | GitHub only | none |
+
+### E. Intent conditions
+
+| kind | condition | source | handling |
+|---|---|---|---|
+| boundary | works offline in one browser tab | S1 "I keep losing my notes" | covered |
+
+### F. Screen design
+
+| question | answer | recommended because |
+|---|---|---|
+| make | make | the user works on a screen |
+| progress | all at once | small product |

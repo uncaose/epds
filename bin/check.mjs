@@ -18,7 +18,8 @@ const [htmlArg, checksArg] = argv.filter((a) => a !== '--verbose');
 if (htmlArg && htmlArg.endsWith('.md') && !checksArg) {
   const lv = epdsLevel(); // v10: only high records evidence and gates
   if (lv !== 'high') { console.log(`EPDS level: ${lv} - LIFECYCLE gate off (set EPDS_LEVEL=high or epds/level to enable)`); process.exit(0); }
-  const text = fs.readFileSync(htmlArg, 'utf8').split(/^## Example.*$/m)[0];
+  let text = fs.readFileSync(htmlArg, 'utf8').split(/^## Example.*$/m)[0];
+  const outline = /^## 1\. Outline[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text); if (outline) text = outline[1]; // one-file layout: only the Outline table is the gate
   const rows = text.split('\n').filter((l) => l.trim().startsWith('|') && !/^\|[\s:|-]+\|$/.test(l.trim())).slice(1) // slice(1) = header
     .map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
   const bad = []; let notRerun = 0;

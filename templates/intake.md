@@ -1,9 +1,11 @@
 # Intake: [work title]
 
+Saved as `intent.md` (the step is still called intake).
+
 Rules, sequence, no-human case: `docs/policies/intake-confirmation.md`. Sequence: section 1 approved -> section 2 approved (may be the same reply) -> build. Silence is not approval.
 
 Status: draft
-Allowed: `draft` | `shown` | `intake approved by <owner> on <YYYY-MM-DD>` | `decomposition approved by <owner> on <YYYY-MM-DD>` | `UNCONFIRMED (no human)` | `re-opened by correction on <date>`. Before build: `node <skill dir>/bin/intake-check.mjs intake.md` exits 0 (catches honest omissions, not forgery).
+Allowed: `draft` | `shown` | `intake approved by <owner> on <YYYY-MM-DD>` | `decomposition approved by <owner> on <YYYY-MM-DD>` | `UNCONFIRMED (no human)` | `re-opened by correction on <date>`. Before build: `node <skill dir>/bin/intake-check.mjs intent.md` exits 0 (catches honest omissions, not forgery).
 
 ## 0. TRIVIAL one-line intake
 
@@ -13,7 +15,15 @@ Allowed: `draft` | `shown` | `intake approved by <owner> on <YYYY-MM-DD>` | `dec
 
 Cells left as `<...>` or empty fail the check. `N/A: <reason>` is valid; N/A without a reason is not.
 
-### A. Why chain (required)
+### 0. Sources (required)
+
+Raw inputs, one row each, never edited afterwards: interview lines, comments, text, image paths (an image gets a one-line text description). Later sections cite them as S<n>.
+
+| # | raw input |
+|---|---|
+| S1 | <raw input> |
+
+### A. Why chain (required; Why = these rows, Done = the metric table + the stage done checks)
 
 | field | value |
 |---|---|
@@ -28,13 +38,14 @@ Cells left as `<...>` or empty fail the check. `N/A: <reason>` is valid; N/A wit
 |---|---|---|---|---|---|
 | <one row per metric> | <value> | <value> | <date> | <method> | <command, or two people judge the same> |
 
-### B. Decision axes (optional: delete this section, or keep only rows that are open, blocked or change the build)
+### B. Decision axes (required rows: form and infrastructure; add others only when open, blocked or they change the build)
 
-Axes: target, organization, end-state, form, infrastructure, ai-model, promotion, feedback, operation, resources, start. Add a row only for service infra, public release feedback, AI model, money or time cap, or any axis still open. Rows kept are checked.
+Axes: target, organization, end-state, form, infrastructure, ai-model, promotion, feedback, operation, resources, start. Add a row for service infra, public release feedback, AI model, money or time cap, or any axis still open. Rows kept are checked. Infrastructure examples: network-first, local-first, offline, data on device / server / synced; class may be `optional` with source `assumption: <evidence>`.
 
 | group | axis | value | class (required / optional / N/A) | source (owner / assumption: <evidence>) | state (decided / open / blocked) |
 |---|---|---|---|---|---|
-| <group> | <axis> | <value or N/A: reason> | <class> | <source> | <state> |
+| <group> | form | <web page, app, CLI, game or no screen> | <class> | <source> | <state> |
+| <group> | infrastructure | <network-first, local-first, offline, data on device, server or synced> | <class> | <source> | <state> |
 
 ### C. Stages (required; one stage finishes in one pass)
 
@@ -48,6 +59,19 @@ Axes: target, organization, end-state, form, infrastructure, ai-model, promotion
 - Abstract: metric, current, target or deadline missing; no way to check; method instead of outcome.
 - Infeasible: no end owner, not estimable, over resources, hidden assumption, no access, rules or terms. Offer: lower the goal, add resources, short spike, drop it.
 - Found during build: never substitute; re-open this intake.
+
+### E. Intent conditions (required; one row per condition that is neither Why nor a Done check)
+
+| kind (priority / method / boundary / standard) | condition | source (S<n> quote or assumption) | handling (covered / adds / replaces / unavailable -> fallback / conflict) |
+|---|---|---|---|
+| <kind> | <condition> | <S1 quote or assumption: evidence> | <covered, adds, replaces, unavailable or conflict> |
+
+### F. Screen design (required; the owner chooses, the agent recommends)
+
+| question | answer | recommended because |
+|---|---|---|
+| make | <make or skip> | <reason> |
+| progress | <stepwise or all at once> | <reason> |
 
 ## 2. Decomposition = WBS (proposed after section 1, approved before build)
 

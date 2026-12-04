@@ -30,6 +30,18 @@ const r3 = run(d3, { EPDS_LEVEL: 'low' });
 ok('low level skips lifecycle and a11y', r3.status === 0 && /^SKIP lifecycle/m.test(r3.stdout) && /^SKIP a11y/m.test(r3.stdout));
 ok('medium without LIFECYCLE.md fails', run(d3).status === 1);
 
+// Screen design (intent F make): fixture intake-ok.md has make=make; swap to skip with a replace.
+const okIntent = fs.readFileSync(path.join(root, 'test', 'fixtures', 'intake-ok.md'), 'utf8');
+const lc = (two, three) => `# LIFECYCLE\n\n## 1. Outline\n\n${H}| first visit | empty | add | clear | |\n\n## 2. Wireframe\n\n${two}\n\n## 3. Screen design\n\n${three}\n\n## Design confirmations\n\n| round | answer | date |\n|---|---|---|\n| 1 | fits | 2026-01-02 |\n`;
+const SK = 'SKIPPED (no screen: CLI)';
+const mkd = (intent, life) => { const d = mk(); fs.writeFileSync(path.join(d, 'intent.md'), intent); fs.writeFileSync(path.join(d, 'LIFECYCLE.md'), life); return d; };
+const rs = run(mkd(okIntent.replace('| make | make |', '| make | skip |'), lc(SK, SK)));
+ok('make=skip with SKIPPED sections 2 and 3 -> exit 0, screen design PASS', rs.status === 0 && /^PASS screen design: F make=skip/m.test(rs.stdout));
+const rm = run(mkd(okIntent, lc(SK, SK)));
+ok('make=make with SKIPPED sections -> exit 1 naming sections', rm.status === 1 && /^FAIL screen design: .*section 2 and 3 is empty or SKIPPED/m.test(rm.stdout));
+ok('make=make with filled sections 2 and 3 -> exit 0', run(mkd(okIntent, lc('login screen: header, list', 'tokens: 16px body, blue accent'))).status === 0);
+ok('make=skip with a filled section 3 -> exit 1', run(mkd(okIntent.replace('| make | make |', '| make | skip |'), lc(SK, 'a design'))).status === 1);
+
 const t = spawnSync('node', [path.join(root, 'bin', 'check-all.mjs'), '--template'], { encoding: 'utf8' });
 ok('--template prints the skeleton', t.status === 0 && /^# Intake:/.test(t.stdout));
 if (fail) process.exit(1);

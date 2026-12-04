@@ -1,16 +1,21 @@
 #!/usr/bin/env node
-// bin/intake-check.mjs [intake.md] — blocks building on an unfilled or blocked intake (templates/intake.md sections A, C (B optional), Status).
+// bin/intake-check.mjs [intent.md] — blocks building on an unfilled or blocked intake (templates/intake.md sections 0, A, B (form + infrastructure rows), C, E, F, Status).
 // Scope: catches honest mistakes and omissions, not deliberate forgery.
 // Exit 0 = every check passes; exit 1 = failures listed one per line; exit 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
 
-// --template: print the minimal intake skeleton (A why rows + metric row + C stage row, TRIVIAL line); no template file read needed.
+// --template: print the minimal intake skeleton (0 sources, A why rows + metric row, B form/infrastructure, C stage row, E, F, TRIVIAL line); no template file read needed.
 if (process.argv[2] === '--template') {
   console.log(`# Intake: <title>
 Status: draft
 (TRIVIAL: replace everything below the Status line with one line: Purpose: <one line> | Done check: <command or observable result>)
 
 ## 1. Intake block
+### 0. Sources
+| # | raw input (interview line, comment, text, image path + one-line description) |
+|---|---|
+| S1 | <raw input> |
+
 ### A. Why chain
 | field | value |
 |---|---|
@@ -25,20 +30,37 @@ Status: draft
 |---|---|---|---|---|---|
 | <metric> | <value> | <value> | <date> | <method> | <command> |
 
+### B. Decision axes
+| group | axis | value | class | source | state |
+|---|---|---|---|---|---|
+| form | form | <web page, app, CLI, game or no screen> | required | <owner or assumption: evidence> | <decided, open or blocked> |
+| infra | infrastructure | <network-first, local-first, offline, data on device, server or synced> | <required or optional> | <owner or assumption: evidence> | <decided, open or blocked> |
+
 ### C. Stages
 | stage | goal | done check | resources | end state | condition to go on |
 |---|---|---|---|---|---|
-| 1 | <usable alone> | <check> | <time, money> | <end state> | <condition> |`);
+| 1 | <usable alone> | <check> | <time, money> | <end state> | <condition> |
+
+### E. Intent conditions
+| kind (priority / method / boundary / standard) | condition | source (S<n> quote or assumption) | handling (covered / adds / replaces / unavailable -> fallback / conflict) |
+|---|---|---|---|
+| <kind> | <condition> | <S1 quote or assumption: evidence> | <covered, adds, replaces, unavailable or conflict> |
+
+### F. Screen design
+| question | answer | recommended because |
+|---|---|---|
+| make | <make or skip> | <reason> |
+| progress | <stepwise or all at once> | <reason> |`);
   process.exit(0);
 }
 
-// No path argument: intake.md, else the intake block (or TRIVIAL line) inside QUESTIONS.md.
+// No path argument: intent.md, else intake.md, else the intake block (or TRIVIAL line) inside QUESTIONS.md.
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n?/g, '\n');
 let file = process.argv[2];
 let text;
 try {
   if (file) text = read(file);
-  else if (fs.existsSync('intake.md')) text = read(file = 'intake.md');
+  else if (['intent.md', 'intake.md'].some((f) => fs.existsSync(file = f))) text = read(file);
   else if (fs.existsSync('QUESTIONS.md')) {
     const q = read(file = 'QUESTIONS.md');
     const blk = q.match(/^##\s+1\.\s*Intake block[^\n]*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
@@ -47,7 +69,7 @@ try {
     if (blk) text = `${stLine}\n${blk[1]}`; else if (one) text = `${stLine}\n${one[0]}`;
   }
 } catch (e) { console.error(`cannot read ${file}: ${e.message}`); process.exit(2); }
-if (text === undefined) { console.error('intake-check: no intake found (write intake.md)'); process.exit(1); }
+if (text === undefined) { console.error('intake-check: no intake found (write intent.md)'); process.exit(1); }
 
 const bad = [];
 const empty = (v) => !v || /^<.*>$/.test(v.trim()) || /^(-|tbd|todo)$/i.test(v.trim()) || /^n\/a:?$/i.test(v.trim());
@@ -126,6 +148,7 @@ for (const r of axes) {
   if (!['decided', 'open', 'blocked'].includes(s)) bad.push(`axis ${axis}: state must be decided | open | blocked`);
   else states.push([axis, s, req ? 'required' : c]);
 }
+for (const a of ['form', 'infrastructure']) if (!seen.has(a)) bad.push(`axis ${a}: row missing (section B needs a form and an infrastructure row)`);
 const own = new Set(axes.map((r) => r[1].toLowerCase()).filter((a) => !a.includes('+')));
 for (const a of AXES) if (seen.has(a) && needs[a] && !own.has(a)) bad.push(`axis ${a}: required axis needs its own row, not folded (a+b)`);
 
@@ -134,6 +157,22 @@ const [stages = []] = tables('C');
 if (!stages.length) bad.push('stages: no rows');
 const STAGE = ['stage', 'goal', 'done check', 'resources', 'end state', 'condition to go on'];
 stages.forEach((r, i) => { STAGE.forEach((n, k) => { if (k !== 2 && empty(r[k])) bad.push(`stage ${i + 1}: "${n}" is empty`); }); if (empty(r[2])) bad.push(`stage ${i + 1}: no done check`); if (r.some((c) => /^blocked$/i.test(c))) blockedCells.push(`stage ${i + 1}`); });
+
+// 0 sources, E intent conditions, F screen design (full intake only).
+const [src = []] = tables('0');
+if (!src.length) bad.push('sources: section 0 has no rows');
+src.forEach((r, i) => { if (empty(r[0]) || empty(r[1])) bad.push(`source ${i + 1}: id or raw input is empty`); });
+const [conds = []] = tables('E');
+if (!conds.length) bad.push('intent conditions: section E has no rows');
+conds.forEach((r, i) => {
+  ['kind', 'condition', 'source', 'handling'].forEach((n, k) => { if (empty(r[k])) bad.push(`intent condition ${i + 1}: "${n}" is empty`); });
+  if (!empty(r[2]) && !/^(S\d+\b|assumption)/i.test(r[2].trim())) bad.push(`intent condition ${i + 1}: source must be S<n>... or start with assumption`);
+  if (!empty(r[3]) && !/^(covered|adds|replaces|unavailable -> fallback|conflict)(:\s*\S.*)?$/i.test(r[3].trim())) bad.push(`intent condition ${i + 1}: handling must be covered | adds | replaces | unavailable -> fallback | conflict`);
+});
+const [screen = []] = tables('F');
+const fAns = (q) => ((screen.find((r) => r[0].toLowerCase() === q) || [])[1] || '').trim().toLowerCase();
+if (!['make', 'skip'].includes(fAns('make'))) bad.push('screen design: row "make" must be make | skip');
+if (!['stepwise', 'all at once'].includes(fAns('progress'))) bad.push('screen design: row "progress" must be stepwise | all at once');
 
 // Status: approval needs approver and date; approved + a blocked row is refused.
 if (!st.trim() || /^<.*>$/.test(st.trim())) bad.push('status missing');
