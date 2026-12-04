@@ -31,7 +31,7 @@ ok('R2 Done requires every check executed and passed', /Done means[\s\S]*every (
 
 // R3 no-human path: questions never block
 ok('R3 questions never block when no human can answer', /Questions never block/.test(loop) && /Assumptions/.test(loop) && /never end the turn on a question/.test(loop));
-ok('R3b mid-project adoption starts with the intake', /Mid-project start: fill the intake/.test(loop));
+ok('R3b mid-project adoption defines terms first, then the intake', /Mid-project start: terms first \(\[policy\]\(docs\/policies\/project-terms\.md\)\), then the intake/.test(loop));
 
 // R4 verification must execute the artifact
 ok('R4 grep/unviewed screenshot are not checks', /grepping/.test(loop) && /unviewed screenshot/.test(loop));

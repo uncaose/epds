@@ -9,7 +9,7 @@ Use once per target project when you want EPDS to inspect the repository and ins
 The command must:
 
 1. Diagnose first in read-only mode.
-2. Preserve existing project-specific rules.
+2. Preserve existing project-specific rules. When EPDS arrives in a project already under way (not at its start), clean up the project terms first ([policy](policies/project-terms.md)), then continue.
 3. Propose exact file changes.
    Root instruction files come from `templates/AGENTS.template.md` -> `AGENTS.md` and
    `templates/CLAUDE.template.md` -> `CLAUDE.md` (the `.template` names keep them from loading as

@@ -1,6 +1,6 @@
 # Each project defines its own terms
 
-Each project defines its own project terms in standard project and engineering language. When the terms change, the project makes a mapping table from the old terms to its newly defined terms, applies it to its own documents, and keeps only the defined terms.
+Each project defines its own project terms in standard project and engineering language. When EPDS is adopted in a project already under way rather than at its start, this term clean-up comes first, before any other EPDS step. When the terms change, the project makes a mapping table from the old terms to its newly defined terms, applies it to its own documents, and keeps only the defined terms.
 
 **Why**: Internal jargon makes documents hard to read for anyone outside the team that coined it, and a dictionary of past terms keeps the old words alive. One project's term choices are not another project's: a shared table across projects would force one project's words onto the rest.
 
