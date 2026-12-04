@@ -34,6 +34,14 @@ The detail-check cell answers: would an ordinary person using this state find it
 |---|---|---|
 | <1> | <answer> | <date> |
 
+## Test conditions
+
+Define each id once here; every test level reuses it (`docs/policies/test-levels.md`).
+
+| id | condition | from (Done / Why / Intent condition / LIFECYCLE row) | levels |
+|---|---|---|---|
+| T1 | a saved item is still there after restart | Done D1 | 1 unit, 4 E2E, 5 acceptance |
+
 ## Example (delete this section) - a flashcard quiz
 
 | state | what the user sees and can do | works check | common-sense usability & detail check | how executed (command + exit code) |
