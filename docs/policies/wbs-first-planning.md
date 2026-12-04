@@ -6,6 +6,21 @@ Before working, every layer (lead, workstream lead, worker) first plans with a W
 
 **Smallest-unit rule.** A unit is small enough when one worker can finish it in one pass and its required checks (chosen per `docs/policies/choose-checks-by-risk-and-oracle.md`) can prove it once the units it depends on are done. If either is false, split it into child rows (`1.2` -> `1.2.1`, `1.2.2`) until both are true. A check that needs several units together (an end-to-end or state-flow check) gets its own integration row that depends on those units. Only work packages are executed; a parent's status is derived from its children, first match wins: `blocked` if any child is `blocked`; `todo` if every child is `todo`; `doing` if any child is `doing` or `todo`; `unverified` if any child is `unverified`; otherwise (all children `done`) `done`.
 
+**Unit terms (how to cut and how big).** Every unit has a position on three cut axes and one size level.
+
+| term | kind | definition | test | WBS role |
+|---|---|---|---|---|
+| domain | cut axis (vertical) | one concept the user names, with its rules | does the user use this name (expense, category)? | first-level branch |
+| layer | cut axis (horizontal) | role: screen / logic / data / external connection | does it draw, compute, store, or talk to the outside? | second-level branch |
+| shared | cut axis (use) | knows no domain and is used in 2+ places | can it be described without a domain concept, with 2+ users? | branch 0, built first |
+| function | size 1 | one transformation, y = f(x) | does "takes x, returns y" say all of it? | work package (leaf) |
+| module | size 2 | the functions of one domain x layer cell; only exported functions are visible | is it inside one domain and one layer? | leaf or its parent |
+| component | size 3 | one user touchpoint for one flow step (screen part, one CLI command); composes modules across layers | does the user see or run it? | integration row |
+| package | size 4 | modules or components versioned and shipped together | do 2+ projects import it? | only when reuse is proven |
+| service | size 5 | a separately run and deployed process that owns its data | must it run or deploy on its own? | root (usually one) |
+
+Order when writing the WBS: services (root) -> branch 0 shared + one branch per domain -> one child per layer in each domain (each cell is a module) -> functions as work packages -> one integration row per flow step of the design (the component; its `depends on` lists the modules it composes) -> packages only on re-planning once reuse in 2+ projects is proven. Dependencies point screen -> logic -> data -> external; anything may use shared, shared never uses a domain, domains call each other only through logic contracts. Each unit states its contract (input, output, errors) and receives its dependencies from outside instead of importing another domain; components and larger units have a lifecycle (create -> run -> end) and use injected units at each step. Work without clear domains (a refactor, a game loop) may use layers as the first level; record why.
+
 **Each layer plans at its own scope, before it works** (layers: `docs/ROLES.md` § Delegation layers):
 
 1. The lead writes the top WBS from the approved intake; it is the decomposition the owner approves (`docs/policies/intake-confirmation.md`).
