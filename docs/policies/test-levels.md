@@ -22,7 +22,7 @@ T3 "an expense saved survives restart"
   -> 6 real-user: "does the record make you feel safe?" (Intent condition)
 ```
 
-**Real-user procedure**: give 3-5 tasks taken from the Done lines to real users and record success, where they got stuck, time taken and one quote. Use 3-5 users before release, or post-release metrics. Stuck points become intent re-open candidates (refine the delta, then confirm); numbers go to the observe step. With no users available, report `Unverified: real-user test (no users)`; never skip silently.
+**Real-user procedure**: give 3-5 tasks taken from the Done lines to real users and record effectiveness (task success), where they got stuck, efficiency (time taken) and satisfaction (one question after each task or session, e.g. a 1-5 rating plus the one quote), following ISO 9241-11:2018. Use 3-5 users before release, or post-release metrics. Stuck points become intent re-open candidates (refine the delta, then confirm); numbers go to the observe step. With no users available, report `Unverified: real-user test (no users)`; never skip silently.
 
 **Proportion**: the mode (low/medium/high) changes only the depth of levels 1, 4 and 5. Levels 2 and 3 apply whenever there is a screen or a form, regardless of mode. Level 6 applies only to released products. Choosing and dropping checks still follows `choose-checks-by-risk-and-oracle.md`; a dropped level gets a one-line reason.
 
