@@ -22,7 +22,7 @@ ok('summary is the last line and one line per check', /^EPDS check: 2 passed, 0 
 
 const d2 = mk();
 const r2 = run(d2);
-ok('missing intake -> exit 1, FAIL line', r2.status === 1 && /^FAIL intake/m.test(r2.stdout) && /, [1-9]\d* failed,/.test(r2.stdout));
+ok('missing intake + missing LIFECYCLE.md -> exit 1 (lifecycle still fails), intake only WARN', r2.status === 1 && /^WARN intake/m.test(r2.stdout) && /^FAIL lifecycle/m.test(r2.stdout));
 
 const d3 = mk();
 fs.writeFileSync(path.join(d3, 'intake.md'), '# Intake: t\nStatus: draft\nPurpose: a tiny app | Done check: node t.js\n');
@@ -40,7 +40,15 @@ ok('make=skip with SKIPPED sections 2 and 3 -> exit 0, screen design PASS', rs.s
 const rm = run(mkd(okIntent, lc(SK, SK)));
 ok('make=make with SKIPPED sections -> exit 1 naming sections', rm.status === 1 && /^FAIL screen design: .*section 2 and 3 is empty or SKIPPED/m.test(rm.stdout));
 ok('make=make with filled sections 2 and 3 -> exit 0', run(mkd(okIntent, lc('login screen: header, list', 'tokens: 16px body, blue accent'))).status === 0);
-ok('make=skip with a filled section 3 -> exit 1', run(mkd(okIntent.replace('| make | make |', '| make | skip |'), lc(SK, 'a design'))).status === 1);
+const badSkip = () => mkd(okIntent.replace('| make | make |', '| make | skip |'), lc(SK, 'a design'));
+ok('make=skip with a filled section 3 -> medium exit 0 with WARN, high exit 1 FAIL', (() => { const m = run(badSkip()), h = run(badSkip(), { EPDS_LEVEL: 'high' }); return m.status === 0 && /^WARN screen design: F make=skip/m.test(m.stdout) && h.status === 1 && /^FAIL screen design/m.test(h.stdout); })());
+
+// Soft causes below high: missing intake file, approver/date missing -> WARN, exit unaffected; high keeps FAIL.
+const softCase = (label, mkdir, re) => { for (const lvl of ['low', 'medium']) { const r = run(mkdir(), { EPDS_LEVEL: lvl }); ok(`${label}: ${lvl} -> exit 0 + WARN`, r.status === 0 && re.test(r.stdout)); } const h = run(mkdir(), { EPDS_LEVEL: 'high' }); ok(`${label}: high -> exit 1 FAIL`, h.status === 1 && /^FAIL /m.test(h.stdout)); };
+const lifeOnly = () => { const d = mk(); fs.writeFileSync(path.join(d, 'LIFECYCLE.md'), `# L\n\n${H}| first visit | empty | add | clear | |\n`); return d; };
+softCase('missing intake', lifeOnly, /^WARN intake: .*no intake found/m);
+softCase('approved without approver/date', () => mkd(okIntent.replace('Status: intake approved by owner on 2026-01-02', 'Status: approved'), lc('w', 't')), /^WARN intake: .*approved without approver and date/m);
+softCase('screen design SKIPPED format', badSkip, /^WARN screen design/m);
 
 // GUIDE.md (default deliverable) and pre-WBS html reports (intent F format).
 const sec = (n, b = 'text') => `## ${n}\n\n${b}\n\n`;
@@ -81,7 +89,7 @@ const rsm = run(ds);
 ok('small: QUESTIONS.md + index.html only -> exit 0, lifecycle skipped, no screen/guide/html checks', rsm.status === 0 && /^PASS intake/m.test(rsm.stdout) && /^SKIP lifecycle: small task/m.test(rsm.stdout) && !/screen design|guide|html reports|position|doc ids/.test(rsm.stdout));
 ok('small: unfilled --template small -> exit 1 (checks stay real)', run((() => { const d = mk(); fs.writeFileSync(path.join(d, 'QUESTIONS.md'), tplSmall); return d; })()).status === 1);
 ok('small marker absent: same QUESTIONS.md without Size -> lifecycle still required (exit 1, names the fix)', (() => { const d = mk(); fs.writeFileSync(path.join(d, 'QUESTIONS.md'), fillSmall.replace('Size: small\n', '')); const r = run(d); return r.status === 1 && /^FAIL lifecycle: LIFECYCLE\.md missing: write it/m.test(r.stdout); })());
-ok('large: missing intake message names the fix', /^FAIL intake: .*no intake found: write QUESTIONS\.md/m.test(r2.stdout));
+ok('large: missing intake message names the fix', /^WARN intake: .*no intake found: write QUESTIONS\.md/m.test(r2.stdout));
 ok('large: DOCS.md position/doc-id checks still run when not small', (() => { const d = mk(); fs.writeFileSync(path.join(d, 'intake.md'), '# Intake: t\nStatus: draft\nPurpose: a | Done check: b\n'); fs.writeFileSync(path.join(d, 'DOCS.md'), '# Docs\n'); fs.writeFileSync(path.join(d, 'GUIDE.md'), '# G\n'); return /^FAIL position/m.test(run(d, { EPDS_LEVEL: 'low' }).stdout); })());
 
 const t = spawnSync('node', [path.join(root, 'bin', 'check-all.mjs'), '--template'], { encoding: 'utf8' });

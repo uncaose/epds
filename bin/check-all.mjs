@@ -20,7 +20,11 @@ const add = (name, st, note = '') => { rows.push(st); console.log(`${st.toUpperC
 const intakeFile = ['intent.md', 'intake.md', 'QUESTIONS.md'].find((f) => fs.existsSync(f));
 const small = !!intakeFile && /^Size:[ \t]*small\b/mi.test(fs.readFileSync(intakeFile, 'utf8'));
 const ir = run('intake-check.mjs', []);
-add('intake', ir.status === 0 ? 'pass' : 'fail', ir.status === 0 ? '' : sh(ir));
+// Below `high`, a missing intake file or a missing approver/date is a WARN (repeated ceremony failures), never a blocker.
+const irOut = (ir.stdout + ir.stderr).trim();
+const irBullets = irOut.split('\n').filter((l) => l.startsWith('- '));
+const irSoft = lv !== 'high' && ir.status === 1 && (/no intake found/.test(irOut) || (irBullets.length > 0 && irBullets.every((l) => l.startsWith('- status: approved without approver and date'))));
+add('intake', ir.status === 0 ? 'pass' : irSoft ? 'warn' : 'fail', ir.status === 0 ? '' : irSoft ? (irBullets[0] || irOut).replace(/^- /, '').slice(0, 140) : sh(ir));
 
 if (small) add('lifecycle', 'skip', 'small task');
 else if (lv === 'low') add('lifecycle', 'skip', 'level low');
@@ -43,7 +47,8 @@ if (!small && intent && fs.existsSync('LIFECYCLE.md')) {
     const sec = (n) => ((new RegExp(`^## ${n}\\.[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(lc) || [])[1] || '').split('\n').filter((l) => l.trim() && !/^<.*>$/.test(l.trim())).join('\n').trim();
     const skipped = (t) => /^SKIPPED \(no screen: [^<>()]*\S[^<>()]*\)$/.test(t);
     const bad = [2, 3].filter((n) => (make.toLowerCase() === 'make' ? !sec(n) || /^SKIPPED/.test(sec(n)) : !skipped(sec(n))));
-    add('screen design', bad.length ? 'fail' : 'pass', bad.length ? `F make=${make.toLowerCase()}: LIFECYCLE section ${bad.join(' and ')} ${make.toLowerCase() === 'make' ? 'is empty or SKIPPED: fill it with the screen layout / design tokens' : 'is not a SKIPPED (no screen: <form>) line: replace it with `SKIPPED (no screen: <form>)`'}` : `F make=${make.toLowerCase()}`);
+    const soft = lv !== 'high' && make.toLowerCase() === 'skip'; // SKIPPED-line format is a WARN below high
+    add('screen design', bad.length ? (soft ? 'warn' : 'fail') : 'pass', bad.length ? `F make=${make.toLowerCase()}: LIFECYCLE section ${bad.join(' and ')} ${make.toLowerCase() === 'make' ? 'is empty or SKIPPED: fill it with the screen layout / design tokens' : 'is not a SKIPPED (no screen: <form>) line: replace it with `SKIPPED (no screen: <form>)`'}` : `F make=${make.toLowerCase()}`);
   }
 }
 
@@ -99,5 +104,5 @@ else if (!fs.existsSync('index.html') || !fs.existsSync('checks.json')) add('che
 else { const r = run('check.mjs', ['index.html', 'checks.json']); add('check.mjs', r.status === 0 ? 'pass' : 'fail', sh(r)); }
 
 const c = (s) => rows.filter((x) => x === s).length;
-console.log(`EPDS check: ${c('pass')} passed, ${c('fail')} failed, ${c('skip')} skipped`);
+console.log(`EPDS check: ${c('pass')} passed, ${c('fail')} failed, ${c('skip')} skipped${c('warn') ? `, ${c('warn')} warned` : ''}`);
 process.exit(c('fail') ? 1 : 0);
