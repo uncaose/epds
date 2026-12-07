@@ -44,11 +44,11 @@ const badSkip = () => mkd(okIntent.replace('| make | make |', '| make | skip |')
 ok('make=skip with a filled section 3 -> medium exit 0 with WARN, high exit 1 FAIL', (() => { const m = run(badSkip()), h = run(badSkip(), { EPDS_LEVEL: 'high' }); return m.status === 0 && /^WARN screen design: F make=skip/m.test(m.stdout) && h.status === 1 && /^FAIL screen design/m.test(h.stdout); })());
 
 // Soft causes below high: missing intake file, approver/date missing -> WARN, exit unaffected; high keeps FAIL.
-const softCase = (label, mkdir, re) => { for (const lvl of ['low', 'medium']) { const r = run(mkdir(), { EPDS_LEVEL: lvl }); ok(`${label}: ${lvl} -> exit 0 + WARN`, r.status === 0 && re.test(r.stdout)); } const h = run(mkdir(), { EPDS_LEVEL: 'high' }); ok(`${label}: high -> exit 1 FAIL`, h.status === 1 && /^FAIL /m.test(h.stdout)); };
+const softCase = (label, mkdir, re, failRe = /^FAIL intake/m) => { for (const lvl of ['low', 'medium']) { const r = run(mkdir(), { EPDS_LEVEL: lvl }); ok(`${label}: ${lvl} -> exit 0 + WARN`, r.status === 0 && re.test(r.stdout)); } const h = run(mkdir(), { EPDS_LEVEL: 'high' }); ok(`${label}: high -> exit 1 FAIL`, h.status === 1 && failRe.test(h.stdout)); };
 const lifeOnly = () => { const d = mk(); fs.writeFileSync(path.join(d, 'LIFECYCLE.md'), `# L\n\n${H}| first visit | empty | add | clear | |\n`); return d; };
 softCase('missing intake', lifeOnly, /^WARN intake: .*no intake found/m);
 softCase('approved without approver/date', () => mkd(okIntent.replace('Status: intake approved by owner on 2026-01-02', 'Status: approved'), lc('w', 't')), /^WARN intake: .*approved without approver and date/m);
-softCase('screen design SKIPPED format', badSkip, /^WARN screen design/m);
+softCase('screen design SKIPPED format', badSkip, /^WARN screen design/m, /^FAIL screen design/m);
 
 // GUIDE.md (default deliverable) and pre-WBS html reports (intent F format).
 const sec = (n, b = 'text') => `## ${n}\n\n${b}\n\n`;
@@ -89,6 +89,7 @@ const rsm = run(ds);
 ok('small: QUESTIONS.md + index.html only -> exit 0, lifecycle skipped, no screen/guide/html checks', rsm.status === 0 && /^PASS intake/m.test(rsm.stdout) && /^SKIP lifecycle: small task/m.test(rsm.stdout) && !/screen design|guide|html reports|position|doc ids/.test(rsm.stdout));
 ok('small: unfilled --template small -> exit 1 (checks stay real)', run((() => { const d = mk(); fs.writeFileSync(path.join(d, 'QUESTIONS.md'), tplSmall); return d; })()).status === 1);
 ok('small marker absent: same QUESTIONS.md without Size -> lifecycle still required (exit 1, names the fix)', (() => { const d = mk(); fs.writeFileSync(path.join(d, 'QUESTIONS.md'), fillSmall.replace('Size: small\n', '')); const r = run(d); return r.status === 1 && /^FAIL lifecycle: LIFECYCLE\.md missing: write it/m.test(r.stdout); })());
+ok('small marker at high is ignored: FAIL intake (no approver) and lifecycle not skipped; medium keeps skip', (() => { const h = run(ds, { EPDS_LEVEL: 'high' }), m = run(ds); return h.status === 1 && /^FAIL intake/m.test(h.stdout) && /^FAIL lifecycle/m.test(h.stdout) && !/^SKIP lifecycle/m.test(h.stdout) && m.status === 0 && /^SKIP lifecycle: small task/m.test(m.stdout); })());
 ok('large: missing intake message names the fix', /^WARN intake: .*no intake found: write QUESTIONS\.md/m.test(r2.stdout));
 ok('large: DOCS.md position/doc-id checks still run when not small', (() => { const d = mk(); fs.writeFileSync(path.join(d, 'intake.md'), '# Intake: t\nStatus: draft\nPurpose: a | Done check: b\n'); fs.writeFileSync(path.join(d, 'DOCS.md'), '# Docs\n'); fs.writeFileSync(path.join(d, 'GUIDE.md'), '# G\n'); return /^FAIL position/m.test(run(d, { EPDS_LEVEL: 'low' }).stdout); })());
 

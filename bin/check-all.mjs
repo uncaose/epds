@@ -18,7 +18,7 @@ const add = (name, st, note = '') => { rows.push(st); console.log(`${st.toUpperC
 
 // Small task (intake carries `Size: small`): intake lives in QUESTIONS.md; lifecycle, screen design, guide, html reports, doc ids and position are skipped.
 const intakeFile = ['intent.md', 'intake.md', 'QUESTIONS.md'].find((f) => fs.existsSync(f));
-const small = !!intakeFile && /^Size:[ \t]*small\b/mi.test(fs.readFileSync(intakeFile, 'utf8'));
+const small = lv !== 'high' && !!intakeFile && /^Size:[ \t]*small\b/mi.test(fs.readFileSync(intakeFile, 'utf8'));
 const ir = run('intake-check.mjs', []);
 // Below `high`, a missing intake file or a missing approver/date is a WARN (repeated ceremony failures), never a blocker.
 const irOut = (ir.stdout + ir.stderr).trim();

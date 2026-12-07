@@ -3,6 +3,7 @@
 // Scope: catches honest mistakes and omissions, not deliberate forgery.
 // Exit 0 = every check passes; exit 1 = failures listed one per line; exit 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
+import { epdsLevel } from './level.mjs';
 
 // --template small: short small-task skeleton. --template: print the minimal intake skeleton (0 sources, A why rows + metric row, B form/infrastructure, C stage row, E, F, TRIVIAL line); no template file read needed.
 if (process.argv[2] === '--template' && process.argv[3] === 'small') {
@@ -87,7 +88,7 @@ try {
 } catch (e) { console.error(`cannot read ${file}: ${e.message}`); process.exit(2); }
 if (text === undefined) { console.error('intake-check: no intake found: write QUESTIONS.md (small: run intake-check.mjs --template small; larger: --template, saved as intent.md)'); process.exit(1); }
 
-const small = /^Size:[ \t]*small\b/mi.test(raw || text); // small: an answered QUESTIONS round is the approval, no approver/date cell
+const small = epdsLevel() !== 'high' && /^Size:[ \t]*small\b/mi.test(raw || text); // small: an answered QUESTIONS round is the approval, no approver/date cell (below high)
 const bad = [];
 const empty = (v) => !v || /^<.*>$/.test(v.trim()) || /^(-|tbd|todo)$/i.test(v.trim()) || /^n\/a:?$/i.test(v.trim());
 // A cell may be N/A only with a reason after the colon (`N/A: reason`); empty() already rejects a bare N/A.
