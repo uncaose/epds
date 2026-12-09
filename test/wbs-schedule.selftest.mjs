@@ -52,4 +52,6 @@ ok('WBS mode: "no plan" plan and "-" owner count as empty', r.status === 1 && r.
 for (const n of ['st-partial', 'st-block']) { r = csv(n); ok(`unfinished status ${n} with no plan or owner -> exit 1`, r.status === 1 && r.stderr.includes('requirement S2 ')); }
 r = csv('st-mix');
 ok('done/retired (any case, padded) pass; unknown and blank status need a plan', r.status === 1 && !r.stderr.includes('S1 ') && !r.stderr.includes('S2 ') && r.stderr.includes('S3 ') && r.stderr.includes('S4 '));
+r = csv('retired');
+ok('retired row with empty blocks is skipped by the no-leaf check', r.status === 0 && has(r, 'coverage: 2 requirements, ok'));
 process.exit(fail ? 1 : 0);

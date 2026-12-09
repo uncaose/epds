@@ -49,7 +49,7 @@ if (!head) {
   for (const r of tr) {
     if (!r[i]) continue;
     const gap = /^(missing|gap)\b/i.test(r[st] ?? '');
-    if (!gap && !(real(r[b]) ? r[b] : '').split(/[,\s]+/).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
+    if (!gap && !/^retired$/i.test((r[st] ?? '').trim()) && !(real(r[b]) ? r[b] : '').split(/[,\s]+/).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
     // Any status other than done/retired (including blank or unknown) is unfinished and needs a real plan or owner.
     const unfinished = !/^(done|retired)$/i.test((r[st] ?? '').trim());
     if (unfinished && !((pl >= 0 && real(r[pl])) || (ow >= 0 && real(r[ow])))) errs.push(`requirement ${r[i]} is ${gap ? 'a gap' : `unfinished (${(r[st] ?? '').trim() || 'no status'})`} with no plan or owner (fill the plan or owner cell)`);
