@@ -41,4 +41,12 @@ r = csv('a-noleaf');
 ok('csv header A: requirement without blocks -> exit 1', r.status === 1 && r.stderr.includes('requirement S3 has no leaf'));
 r = csv('b');
 ok('csv header B: coverage runs, missing plan column reported, not "no WBS table"', r.status === 1 && has(r, 'no plan column') && !r.stderr.includes('no WBS table') && r.stderr.includes('requirement R-2 is a gap'));
+for (const [n, msg] of [['ph-gap', 'requirement S2 is a gap'], ['ph-proposed', 'requirement S2 has no leaf'], ['ph-tbd', 'requirement S2 has no leaf']]) {
+  r = csv(n);
+  ok(`placeholder ${n} -> exit 1`, r.status === 1 && r.stderr.includes(msg));
+}
+r = csv('ph-plan');
+ok('placeholder plan/owner cells (proposed, ?, n/a, unadopted) count as empty', r.status === 1 && r.stderr.includes('requirement S2 is a gap') && r.stderr.includes('requirement S3 is a gap'));
+r = run('cov-ph');
+ok('WBS mode: "no plan" plan and "-" owner count as empty', r.status === 1 && r.stderr.includes('requirement REQ-2 is a gap'));
 process.exit(fail ? 1 : 0);

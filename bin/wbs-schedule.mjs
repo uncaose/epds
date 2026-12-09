@@ -10,6 +10,8 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === '--lanes') lanes = Number(args[++i]); else file = args[i];
 }
 if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1]'); process.exit(2); }
+// A plan/owner/blocks/req cell counts only when it holds a real value: placeholders, `(proposed)` and `unadopted` are empty.
+const real = (v) => { const t = (v ?? '').trim(); return !!t && !/^(no plan|none|-|tbd|n\/a|\?)$/i.test(t) && !/\(proposed\)$/i.test(t) && !/unadopted/i.test(t); };
 // Tiny CSV reader (quoted fields, doubled quotes, commas and newlines inside quotes) -> one markdown table so the same reader applies.
 function csvToTable(t) {
   const out = []; let row = [], f = '', q = false;
@@ -47,8 +49,8 @@ if (!head) {
   for (const r of tr) {
     if (!r[i]) continue;
     const gap = /^(missing|gap)\b/i.test(r[st] ?? '');
-    if (!gap && !(r[b] ?? '').split(/[,\s]+/).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
-    if (gap && !((pl >= 0 && r[pl]) || (ow >= 0 && r[ow]) || '').trim()) errs.push(`requirement ${r[i]} is a gap with no plan or owner (fill the plan or owner cell)`);
+    if (!gap && !(real(r[b]) ? r[b] : '').split(/[,\s]+/).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
+    if (gap && !((pl >= 0 && real(r[pl])) || (ow >= 0 && real(r[ow])))) errs.push(`requirement ${r[i]} is a gap with no plan or owner (fill the plan or owner cell)`);
   }
   if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
   console.log(`coverage: ${tr.filter((r) => r[i]).length} requirements, ok`);
@@ -88,7 +90,7 @@ if (cyc) { console.error(`wbs-schedule: dependency cycle at ${cyc}`); process.ex
 // Coverage (only when the WBS has a `req` column or the requirement list has `blocks`; skipped for `Size: small`): requirement list <-> leaves.
 // Requirement list = first table with (`id`|`slice_id`) + (`requirement`|`blocks`) and no `depends on`; optional `status`, `plan`|`plan_stage`, `owner`|`lane`.
 // A block list (`block` + `used_by`) also links leaves to requirements.
-const ids = (v) => (v ?? '').split(/[,\s]+/).filter((d) => d && d !== '-');
+const ids = (v) => (real(v) ? v : '').split(/[,\s]+/).filter((d) => d && d !== '-');
 const low = (t) => t[0].map((c) => c.toLowerCase());
 const [[rh = [], ...rr] = []] = tables(text).filter((t) => { const h = low(t); return (h.includes('id') || h.includes('slice_id')) && (h.includes('requirement') || h.includes('blocks')) && !h.includes('depends on'); });
 const rc = (...n) => rh.findIndex((c) => n.includes(c.toLowerCase()));
@@ -112,7 +114,7 @@ if ((cReq >= 0 || rc('blocks') >= 0) && !isSmall(text)) {
   }
   for (const [l, qs] of links) if (!byId.has(l)) qs.forEach((q) => covered.add(q));
   for (const q of reqs) if (!covered.has(q)) errs.push(`requirement ${q} has no leaf (add a leaf with req ${q})`);
-  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(r[rc('plan', 'plan_stage')] || r[rc('owner', 'lane')] || '').trim()) errs.push(`requirement ${r[rc('id', 'slice_id')]} is a gap with no plan or owner (fill the plan or owner cell)`);
+  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(real(r[rc('plan', 'plan_stage')]) || real(r[rc('owner', 'lane')]))) errs.push(`requirement ${r[rc('id', 'slice_id')]} is a gap with no plan or owner (fill the plan or owner cell)`);
   const axisOf = (r) => (anc(r, (x) => x[cAxis]) ?? [])[cAxis]?.toLowerCase();
   if (cAxis >= 0) for (const r of work) if (axisOf(r) === 'shared') for (const d of ids(r[cDep])) if (byId.has(d) && axisOf(byId.get(d)) === 'domain') errs.push(`shared unit ${r[cId]} depends on domain unit ${d} (shared must not use a domain; move the dependency or the unit)`);
   if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }

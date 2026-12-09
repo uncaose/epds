@@ -1,0 +1,4 @@
+slice_id,requirement,domain,layer,place,blocks,plan_stage,lane,status,done_check
+S1,Show totals,expense,screen,home,B01,,lane-a,ok,C1
+S2,Navigate,nav,screen,nav,,Stage 2 (proposed),N/A,MISSING,C2
+S3,Other,nav,screen,nav,,?,unadopted idea,MISSING,C3
