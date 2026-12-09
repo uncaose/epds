@@ -1,0 +1,5 @@
+slice_id,requirement,domain,layer,place,blocks,plan_stage,lane,status,done_check
+S1,Show totals,expense,screen,home,B01,,,Done,C1
+S2,Old,nav,screen,nav,B02,no plan,no plan, retired ,C2
+S3,Odd,nav,screen,nav,B03,no plan,no plan,weird,C3
+S4,Blank,nav,screen,nav,B04,no plan,no plan,,C4

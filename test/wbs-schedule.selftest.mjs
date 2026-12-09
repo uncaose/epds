@@ -49,4 +49,7 @@ r = csv('ph-plan');
 ok('placeholder plan/owner cells (proposed, ?, n/a, unadopted) count as empty', r.status === 1 && r.stderr.includes('requirement S2 is a gap') && r.stderr.includes('requirement S3 is a gap'));
 r = run('cov-ph');
 ok('WBS mode: "no plan" plan and "-" owner count as empty', r.status === 1 && r.stderr.includes('requirement REQ-2 is a gap'));
+for (const n of ['st-partial', 'st-block']) { r = csv(n); ok(`unfinished status ${n} with no plan or owner -> exit 1`, r.status === 1 && r.stderr.includes('requirement S2 ')); }
+r = csv('st-mix');
+ok('done/retired (any case, padded) pass; unknown and blank status need a plan', r.status === 1 && !r.stderr.includes('S1 ') && !r.stderr.includes('S2 ') && r.stderr.includes('S3 ') && r.stderr.includes('S4 '));
 process.exit(fail ? 1 : 0);
