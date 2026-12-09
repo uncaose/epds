@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
-const root = process.env.EPDS_ROOT || path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const root = process.env.EPDS_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let fail = 0;
 const ok = (l, c) => { console.log(`  ${c ? 'ok  ' : 'FAIL'} ${l}`); if (!c) fail += 1; };
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'epds-p1-')));
@@ -146,6 +146,27 @@ const rowsOk = ['first visit', 'add', 'end', 'after end'].map((s) => `| ${s} | a
   const t = mk(); fs.mkdirSync(path.join(t, 'docs')); fs.writeFileSync(path.join(t, 'docs', 'lifecycle-status.md'), '| # | Stage | Status |\n|---|---|---|\n| 1 | | 🔄 |\n| 2 | Build | ❌ |\n');
   const { collectLifecycle } = await import(pathToFileURL(bin('status-collect-docs.mjs')).href);
   ok('p1-12 status lifecycle table: an empty Stage cell is not skipped', collectLifecycle(t).value.firstOpenStage === '');
+}
+
+// Critic fixes: short separators, non-file argv, flexible heading space, level fallback to cwd.
+{
+  const short = `# L\n\n| state | sees | works | detail | how |\n|-|-|-|-|-|\n${rowsOk}\n`;
+  const d = mk(); fs.writeFileSync(path.join(d, 'LIFECYCLE.md'), short);
+  const r = node(bin('check.mjs'), [path.join(d, 'LIFECYCLE.md')], d, { EPDS_LEVEL: 'high' });
+  ok('p1-13 check.mjs: short separator |-|-| is a separator', r.status === 0 && /4\/4 lifecycle rows complete/.test(r.stdout));
+  const m = mk(); fs.writeFileSync(path.join(m, 'intake.md'), '# Intake: t\nStatus: draft\nPurpose: a tiny app | Done check: node t.js\n'); fs.writeFileSync(path.join(m, 'LIFECYCLE.md'), short.replace('| how |', '| how executed |'));
+  const c = node(bin('check-all.mjs'), [], m, { EPDS_LEVEL: 'medium', EPDS_A11Y_MODULES: '/nonexistent' });
+  ok('p1-13 check-all medium: short separator is not counted as a row', /^PASS lifecycle: 4 rows/m.test(c.stdout));
+  const { parseLedger } = await import(pathToFileURL(bin('doc-id.mjs')).href);
+  const l = parseLedger('| KIND | x |\n|:-|-|\n| INT | intake |\n\n| id | rev | title | files | stage | prev | next | status | date |\n|:--|-|-|-|-|-|-|-|-|\n| INT-001 | 1 | t | intent.md | - | - | - | draft | 2026-01-01 |\n');
+  ok('p1-13 doc-id: short separators do not become ids', l.legend.join() === 'INT' && l.docs.length === 1 && l.docs[0].id === 'INT-001');
+  const e = spawnSync(process.execPath, ['-'], { input: `import ${JSON.stringify(pathToFileURL(bin('doc-id.mjs')).href)};`, encoding: 'utf8' });
+  ok('p1-14 importing doc-id from stdin (node -) does not throw', e.status === 0 && !/ENOENT/.test(e.stderr));
+  const { section } = await import(pathToFileURL(bin('md.mjs')).href);
+  ok('p1-15 section heading matches with extra spaces or a tab', section('###  F. x\nbody', '### F.') === 'body' && section('###\tF. x\nbody', '### F.') === 'body');
+  const hr = mk(); fs.mkdirSync(path.join(hr, 'epds')); fs.writeFileSync(path.join(hr, 'epds', 'level'), 'high\n'); fs.mkdirSync(path.join(hr, 'docs'));
+  fs.writeFileSync(path.join(hr, 'docs', 'LIFECYCLE.md'), `# L\n\n${H}${rowsOk}\n| mistake | a | b | c | |\n`);
+  ok('p1-16 check.mjs docs/LIFECYCLE.md from a high root still gates', node(bin('check.mjs'), ['docs/LIFECYCLE.md'], hr).status === 1);
 }
 console.log(fail ? `FAIL (${fail} failures)` : 'PASS (0 failures)');
 process.exit(fail ? 1 : 0);

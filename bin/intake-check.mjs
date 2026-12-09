@@ -4,7 +4,7 @@
 // Exit 0 = every check passes; exit 1 = failures listed one per line; exit 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
 import { epdsLevel } from './level.mjs';
-import { fAnswer, isSmall, tables as mdTables } from './md.mjs';
+import { fAnswer, isSmall, section, tables as mdTables } from './md.mjs';
 
 // --template small: short small-task skeleton. --template: print the minimal intake skeleton (0 sources, A why rows + metric row, B form/infrastructure, C stage row, E, F, TRIVIAL line); no template file read needed.
 if (process.argv[2] === '--template' && process.argv[3] === 'small') {
@@ -97,7 +97,7 @@ const naNoReason = (v) => { const t = v.trim(); if (!/^n\/a\b/i.test(t)) return 
 
 // Tables under a "### <letter>." heading: array of tables, each = array of rows (cells[]), header and separator rows dropped.
 function tables(letter, optional = false) {
-  if (!optional && !text.split('\n').some((l) => l.startsWith(`### ${letter}.`))) bad.push(`section ${letter} missing: add a \`### ${letter}. ...\` table (copy it from \`intake-check.mjs --template\`)`);
+  if (!optional && section(text, `### ${letter}.`) === null) bad.push(`section ${letter} missing: add a \`### ${letter}. ...\` table (copy it from \`intake-check.mjs --template\`)`);
   return mdTables(text, `### ${letter}.`).map((t) => t.slice(1)); // drop header
 }
 

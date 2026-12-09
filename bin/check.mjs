@@ -17,7 +17,8 @@ const [htmlArg, checksArg] = argv.filter((a) => a !== '--verbose');
 // LIFECYCLE.md mode: every table row needs all 5 cells filled, no <placeholder>, and an exit code in the last cell.
 // v9: the exit code must be 0, and a `check.mjs [<html>] <checks>.json` command is re-run here (rows are re-run, not just read); other commands are counted as "not re-run".
 if (htmlArg && htmlArg.endsWith('.md') && !checksArg) {
-  const lv = epdsLevel(path.dirname(path.resolve(htmlArg))); // v10: only high records evidence and gates; the level comes from the checked file's folder
+  const fileDir = path.dirname(path.resolve(htmlArg));
+  const lv = epdsLevel(fs.existsSync(path.join(fileDir, 'epds', 'level')) ? fileDir : process.cwd()); // v10: only high gates; the level file beside the checked file wins, else the cwd one
   if (lv !== 'high') { console.log(`EPDS level: ${lv} - LIFECYCLE gate off (set EPDS_LEVEL=high or epds/level to enable)`); process.exit(0); }
   const rows = lifecycleRows(fs.readFileSync(htmlArg, 'utf8')); // one-file layout: only the Outline table is the gate
   const bad = []; let notRerun = 0;

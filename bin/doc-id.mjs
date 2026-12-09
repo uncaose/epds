@@ -60,7 +60,7 @@ export function checkLedger(ledger) {
   return bad;
 }
 
-if (process.argv[1] && fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1])) {
+if ((() => { try { return fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]); } catch { return false; } })()) {
   const a = process.argv.slice(2);
   const opt = (n) => { const i = a.indexOf(n); return i < 0 ? undefined : a.splice(i, 2)[1]; };
   const ledger = opt('--ledger') || 'DOCS.md';

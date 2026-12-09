@@ -1,9 +1,10 @@
 // bin/md.mjs — the one markdown table/section reader. Cells split on unescaped `|`, trimmed, `\|` kept as `|`, empty cells kept.
-const SEP = /^:?-{3,}:?$/;
+const SEP = /^:?-+:?$/;
 export const cells = (line) => line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
-// Body of the section whose heading line starts with `heading` (e.g. `### F.`), up to the next heading of the same or a higher level; null if absent.
+// Body of the section whose heading line starts with `heading` (spaces match any whitespace) (e.g. `### F.`), up to the next heading of the same or a higher level; null if absent.
 export function section(text, heading) {
-  const lines = text.split('\n'); const i = lines.findIndex((l) => l.startsWith(heading));
+  const at = new RegExp(`^${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')}`); // `###  F.` and a tab still match
+  const lines = text.split('\n'); const i = lines.findIndex((l) => at.test(l));
   if (i < 0) return null;
   const stop = new RegExp(`^#{1,${/^#+/.exec(heading)[0].length}}\\s`);
   const j = lines.findIndex((l, k) => k > i && stop.test(l));
