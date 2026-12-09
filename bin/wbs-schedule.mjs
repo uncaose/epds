@@ -10,17 +10,50 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === '--lanes') lanes = Number(args[++i]); else file = args[i];
 }
 if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1]'); process.exit(2); }
+// Tiny CSV reader (quoted fields, doubled quotes, commas and newlines inside quotes) -> one markdown table so the same reader applies.
+function csvToTable(t) {
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; } else if (c === '\n') { row.push(f); f = ''; out.push(row); row = []; } else f += c;
+  }
+  if (f || row.length) { row.push(f); out.push(row); }
+  const line = (r) => `| ${r.map((x) => x.replace(/\|/g, '\\|').replace(/\n/g, ' ')).join(' | ')} |`;
+  return out.filter((r) => r.some((x) => x.trim())).map((r, i) => (i === 1 ? `${line(out[0].map(() => '---'))}\n` : '') + line(r)).join('\n');
+}
 let text;
 try {
   file ||= ['intent.md', 'intake.md'].find((f) => fs.existsSync(f));
   if (!file) throw new Error('no intent.md or intake.md');
   text = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
+  if (/\.csv$/i.test(file)) text = csvToTable(text);
 } catch (e) { console.error(`cannot read ${file ?? ''}: ${e.message}`); process.exit(2); }
 
 // First table whose header has `id` and `depends on`.
 const [[h0, ...rows] = []] = tables(text).filter((t) => { const h = t[0].map((c) => c.toLowerCase()); return h.includes('id') && h.includes('depends on'); });
 const head = h0?.map((c) => c.toLowerCase());
-if (!head) { console.error('wbs-schedule: no WBS table (columns id, depends on) found'); process.exit(2); }
+if (!head) {
+  // Traceability mode: requirement list with `blocks` but no `depends on` -> coverage checks only (no schedule, no cycle check).
+  const lw = (t) => t[0].map((c) => c.toLowerCase());
+  const [[th = [], ...tr] = []] = tables(text).filter((t) => { const h = lw(t); return ['id', 'slice_id', 'req'].some((n) => h.includes(n)) && h.includes('blocks'); });
+  if (!th.length) { console.error('wbs-schedule: no WBS table (columns id, depends on) and no traceability table (req or slice_id, blocks) found'); process.exit(2); }
+  const tc = (...n) => th.findIndex((c) => n.includes(c.toLowerCase()));
+  const [i, b, pl, ow, st] = [tc('id', 'slice_id', 'req'), tc('blocks'), tc('plan', 'plan_stage'), tc('owner', 'lane'), tc('status')];
+  console.log('mode: traceability (coverage only; no depends on column, schedule skipped)');
+  if (pl < 0) console.log('note: no plan column (plan, plan_stage); gap rows are accepted only with an owner (owner, lane)');
+  if (pl < 0 && ow < 0) console.log('note: no owner column either; every gap row will fail');
+  const errs = [];
+  for (const r of tr) {
+    if (!r[i]) continue;
+    const gap = /^(missing|gap)\b/i.test(r[st] ?? '');
+    if (!gap && !(r[b] ?? '').split(/[,\s]+/).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
+    if (gap && !((pl >= 0 && r[pl]) || (ow >= 0 && r[ow]) || '').trim()) errs.push(`requirement ${r[i]} is a gap with no plan or owner (fill the plan or owner cell)`);
+  }
+  if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
+  console.log(`coverage: ${tr.filter((r) => r[i]).length} requirements, ok`);
+  process.exit(0);
+}
 const col = (n) => head.findIndex((h) => h === n || h.startsWith(`${n} `) || h.startsWith(`${n}(`));
 const [cId, cPar, cKind, cDep, cEst, cAct, cReq, cAxis] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual', 'req', 'axis'].map(col);
 const num = (v) => (/^\d+(\.\d+)?$/.test((v ?? '').trim()) ? Number(v) : null);

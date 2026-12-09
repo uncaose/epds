@@ -1,0 +1,4 @@
+slice_id,requirement,domain,layer,place,blocks,plan_stage,lane,status,done_check
+S1,"Show totals, by month",expense,screen,home,"B01,B02",,lane-a,ok,C1
+S2,Add an entry,expense,logic,form,B03,,lane-a,ok,C2
+S3,Export data,report,data,menu,,,,ok,C3

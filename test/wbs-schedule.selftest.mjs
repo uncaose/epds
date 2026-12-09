@@ -32,4 +32,13 @@ ok('aliases: gap without plan_stage or lane -> exit 1', r.status === 1 && r.stde
 r = run('cov-cycle');
 ok('coverage cycle -> exit 1', r.status === 1 && r.stderr.includes('cycle'));
 ok('no req column: coverage skipped, chain unchanged', !has(run('chain'), 'coverage'));
+const csv = (n) => spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), path.join(root, 'test', 'fixtures', `wbs-trace-${n}.csv`)], { encoding: 'utf8' });
+r = csv('a-pass');
+ok('csv header A: quoted commas parse, traceability mode, gap with plan passes', r.status === 0 && has(r, 'mode: traceability') && has(r, 'coverage: 3 requirements, ok'));
+r = csv('a-gap');
+ok('csv header A: MISSING without plan or owner -> exit 1', r.status === 1 && r.stderr.includes('requirement S3 is a gap'));
+r = csv('a-noleaf');
+ok('csv header A: requirement without blocks -> exit 1', r.status === 1 && r.stderr.includes('requirement S3 has no leaf'));
+r = csv('b');
+ok('csv header B: coverage runs, missing plan column reported, not "no WBS table"', r.status === 1 && has(r, 'no plan column') && !r.stderr.includes('no WBS table') && r.stderr.includes('requirement R-2 is a gap'));
 process.exit(fail ? 1 : 0);
