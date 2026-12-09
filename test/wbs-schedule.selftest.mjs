@@ -19,4 +19,17 @@ ok('wait row added to finish (35/70)', r.status === 0 && has(r, 'P50: 35 min | P
 r = run('missing');
 ok('missing estimate counted', r.status === 0 && has(r, 'missing estimate: 1'));
 ok('bad lanes -> exit 2', run('chain', '--lanes', '0').status === 2);
+r = run('cov-pass');
+ok('coverage pass: every req reaches a leaf, every leaf has a req', r.status === 0 && has(r, 'coverage: 2 requirements, 2 leaves, ok'));
+for (const [n, msg] of [['noleaf', 'requirement REQ-2 has no leaf'], ['noreq', 'leaf 1.2 has no req'], ['gap', 'gap with no plan or owner'], ['shared', 'shared unit 1.1 depends on domain unit 1.2']]) {
+  r = run(`cov-${n}`);
+  ok(`coverage ${n} -> exit 1 with fix`, r.status === 1 && r.stderr.includes(msg));
+}
+r = run('cov-alias');
+ok('aliases (slice_id, blocks, plan_stage, lane) accepted: S3 has a plan but no leaf', r.status === 1 && r.stderr.includes('requirement S3 has no leaf') && !r.stderr.includes('gap with no plan'));
+r = run('cov-aliasgap');
+ok('aliases: gap without plan_stage or lane -> exit 1', r.status === 1 && r.stderr.includes('requirement S3 is a gap with no plan or owner'));
+r = run('cov-cycle');
+ok('coverage cycle -> exit 1', r.status === 1 && r.stderr.includes('cycle'));
+ok('no req column: coverage skipped, chain unchanged', !has(run('chain'), 'coverage'));
 process.exit(fail ? 1 : 0);

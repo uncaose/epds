@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // bin/wbs-schedule.mjs [intent.md|intake.md] [--lanes N] — schedule estimate from the § 2 WBS table (docs/policies/wbs-first-planning.md § Schedule).
-// Exit 0 = ok; 1 = dependency cycle or unknown id in `depends on`; 2 = usage/read error. Node stdlib only.
+// Exit 0 = ok; 1 = dependency cycle, unknown id in `depends on`, or a coverage failure (see below); 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
-import { tables } from './md.mjs';
+import { tables, isSmall } from './md.mjs';
 
 const args = process.argv.slice(2);
 let lanes = 1; let file;
@@ -22,7 +22,7 @@ const [[h0, ...rows] = []] = tables(text).filter((t) => { const h = t[0].map((c)
 const head = h0?.map((c) => c.toLowerCase());
 if (!head) { console.error('wbs-schedule: no WBS table (columns id, depends on) found'); process.exit(2); }
 const col = (n) => head.findIndex((h) => h === n || h.startsWith(`${n} `) || h.startsWith(`${n}(`));
-const [cId, cPar, cKind, cDep, cEst, cAct] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual'].map(col);
+const [cId, cPar, cKind, cDep, cEst, cAct, cReq, cAxis] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual', 'req', 'axis'].map(col);
 const num = (v) => (/^\d+(\.\d+)?$/.test((v ?? '').trim()) ? Number(v) : null);
 const est = (v) => { const m = /^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+(?:\.\d+)?))?$/.exec((v ?? '').trim()); return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null; };
 
@@ -52,6 +52,39 @@ function path(id, k) { // k 0 = P50, 1 = P90; returns [sum, ids]
 }
 const cp = [0, 1].map((k) => work.map((r) => path(r[cId], k)).reduce((a, b) => (b[0] > a[0] ? b : a), [0, []]));
 if (cyc) { console.error(`wbs-schedule: dependency cycle at ${cyc}`); process.exit(1); }
+// Coverage (only when the WBS has a `req` column or the requirement list has `blocks`; skipped for `Size: small`): requirement list <-> leaves.
+// Requirement list = first table with (`id`|`slice_id`) + (`requirement`|`blocks`) and no `depends on`; optional `status`, `plan`|`plan_stage`, `owner`|`lane`.
+// A block list (`block` + `used_by`) also links leaves to requirements.
+const ids = (v) => (v ?? '').split(/[,\s]+/).filter((d) => d && d !== '-');
+const low = (t) => t[0].map((c) => c.toLowerCase());
+const [[rh = [], ...rr] = []] = tables(text).filter((t) => { const h = low(t); return (h.includes('id') || h.includes('slice_id')) && (h.includes('requirement') || h.includes('blocks')) && !h.includes('depends on'); });
+const rc = (...n) => rh.findIndex((c) => n.includes(c.toLowerCase()));
+if ((cReq >= 0 || rc('blocks') >= 0) && !isSmall(text)) {
+  const errs = [];
+  const reqs = rr.map((r) => r[rc('id', 'slice_id')]).filter(Boolean);
+  const links = new Map(); // leaf id -> requirement ids, from the requirement list `blocks` and the block list `used_by`
+  const link = (l, q) => links.set(l, [...(links.get(l) ?? []), q]);
+  for (const r of rr) if (rc('blocks') >= 0) for (const l of ids(r[rc('blocks')])) link(l, r[rc('id', 'slice_id')]);
+  const [[bh = [], ...br] = []] = tables(text).filter((t) => low(t).includes('block') && low(t).includes('used_by'));
+  for (const r of br) for (const q of ids(r[bh.findIndex((c) => c.toLowerCase() === 'used_by')])) link(r[bh.findIndex((c) => c.toLowerCase() === 'block')], q);
+  const known = new Set([...work.map((r) => r[cId]), ...br.map((r) => r[bh.findIndex((c) => c.toLowerCase() === 'block')])]);
+  for (const l of links.keys()) if (!known.has(l)) errs.push(`block ${l} is not a leaf or block-list row (add the row or fix the id)`);
+  const byRow = new Map(rows.map((r) => [r[cId], r]));
+  const anc = (r, f) => { for (let x = r, n = 0; x && n < 50; x = byRow.get(x[cPar]), n++) if (f(x)) return x; return null; };
+  const covered = new Set();
+  for (const r of work) {
+    const rq = [...(cReq >= 0 ? ids(r[cReq]) : []), ...(links.get(r[cId]) ?? [])]; rq.forEach((q) => covered.add(q));
+    if (!rq.length) errs.push(`leaf ${r[cId]} has no req (add the requirement id it serves, or drop the leaf)`);
+    for (const q of rq) if (reqs.length && !reqs.includes(q)) errs.push(`leaf ${r[cId]}: unknown requirement ${q} (add it to the requirement list)`);
+  }
+  for (const [l, qs] of links) if (!byId.has(l)) qs.forEach((q) => covered.add(q));
+  for (const q of reqs) if (!covered.has(q)) errs.push(`requirement ${q} has no leaf (add a leaf with req ${q})`);
+  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(r[rc('plan', 'plan_stage')] || r[rc('owner', 'lane')] || '').trim()) errs.push(`requirement ${r[rc('id', 'slice_id')]} is a gap with no plan or owner (fill the plan or owner cell)`);
+  const axisOf = (r) => (anc(r, (x) => x[cAxis]) ?? [])[cAxis]?.toLowerCase();
+  if (cAxis >= 0) for (const r of work) if (axisOf(r) === 'shared') for (const d of ids(r[cDep])) if (byId.has(d) && axisOf(byId.get(d)) === 'domain') errs.push(`shared unit ${r[cId]} depends on domain unit ${d} (shared must not use a domain; move the dependency or the unit)`);
+  if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
+  console.log(`coverage: ${reqs.length} requirements, ${work.length} leaves, ok`);
+}
 const sum = (rs, k) => rs.reduce((s, r) => s + (est(r[cEst]) ?? [0, 0])[k], 0);
 const fin = [0, 1].map((k) => Math.max(cp[k][0], sum(work, k) / lanes) + sum(waits, k));
 console.log(`critical path: ${cp[0][1].join(' -> ') || '(none)'}`);

@@ -677,6 +677,296 @@
       "added": "2026-11-19",
       "note": "code-structure map layer for dev/ops/recovery docs; no you-are-here marker; not for public docs",
       "origin": "human-chat"
+    },
+    {
+      "id": "authn",
+      "url": "https://csrc.nist.gov/glossary/term/authentication",
+      "kind": "doc",
+      "name": "NIST glossary: authentication",
+      "purpose": "Shared-unit example: authentication definition",
+      "perspectives": [
+        "safety"
+      ],
+      "patterns": [
+        "shared-authn"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "Verifying the identity of a user, process, or device",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "authz",
+      "url": "https://csrc.nist.gov/glossary/term/authorization",
+      "kind": "doc",
+      "name": "NIST glossary: authorization",
+      "purpose": "Shared-unit example: authorization definition",
+      "perspectives": [
+        "safety"
+      ],
+      "patterns": [
+        "shared-authz"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "The decision to permit or deny a subject access to system objects",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "rbac",
+      "url": "https://csrc.nist.gov/projects/role-based-access-control",
+      "kind": "doc",
+      "name": "NIST role-based access control",
+      "purpose": "Shared-unit example: role-based access control (archived project page)",
+      "perspectives": [
+        "safety"
+      ],
+      "patterns": [
+        "shared-rbac"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "Each user is assigned one or more roles",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "iam-groups",
+      "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_groups.html",
+      "kind": "doc",
+      "name": "AWS IAM user groups",
+      "purpose": "Shared-unit example: groups of users that share permissions",
+      "perspectives": [
+        "safety"
+      ],
+      "patterns": [
+        "shared-permission-groups"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "An IAM user group is a collection of IAM users.",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "bounded-context",
+      "url": "https://martinfowler.com/bliki/BoundedContext.html",
+      "kind": "article",
+      "name": "Fowler: Bounded Context",
+      "purpose": "Standard name for the domain cut axis",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "bounded-context"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "community",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "DDD divides up a large system into Bounded Contexts",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "shared-kernel",
+      "url": "https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf",
+      "kind": "doc",
+      "name": "DDD Reference (Evans): Shared Kernel",
+      "purpose": "Standard name for the shared cut axis (PDF; quote checked with pdftotext)",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "shared-kernel"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "community",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "Sharing a part of the model and associated code",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "hexagonal",
+      "url": "https://alistair.cockburn.us/hexagonal-architecture/",
+      "kind": "article",
+      "name": "Cockburn: Hexagonal architecture",
+      "purpose": "Standard name for the layer cut axis (ports and adapters)",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "ports-and-adapters"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "community",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "developed and tested in isolation from its eventual run-time devices and databases",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "atomic-design",
+      "url": "https://atomicdesign.bradfrost.com/chapter-2/",
+      "kind": "article",
+      "name": "Frost: Atomic Design chapter 2",
+      "purpose": "Standard name for the component size (molecule, organism)",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "atomic-design"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "community",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "molecules are relatively simple groups of UI elements functioning together as a unit",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "design-tokens",
+      "url": "https://www.designtokens.org/glossary/",
+      "kind": "doc",
+      "name": "Design Tokens Community Group glossary",
+      "purpose": "Shared-unit example: design tokens",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "design-tokens"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "community",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "The single source of truth to name and store a design decision",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "modular-monolith",
+      "url": "https://martinfowler.com/bliki/MonolithFirst.html",
+      "kind": "article",
+      "name": "Fowler: Monolith First",
+      "purpose": "Closest public source for one deployable made of modules; \"modular monolith\" is a community term with no official definition (the page does not define it)",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "modular-monolith"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "community",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "fetched 2026-12-10: resolved (HTTP 200)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md unit terms",
+      "origin": "harness",
+      "quote": "build a new application as a monolith initially",
+      "checked_at": "2026-12-10"
     }
   ]
 }
