@@ -178,9 +178,8 @@ async function setup() {
   await copyFile(sourceNotice, join(target, 'NOTICE'));
   await copyTemplates(target);
   await mkdir(join(target, 'bin'), { recursive: true });
-  await copyFile(join(packageRoot, 'bin', 'check.mjs'), join(target, 'bin', 'check.mjs')); // web acceptance checker (SKILL.md step 5)
-  await copyFile(join(packageRoot, 'bin', 'intake-check.mjs'), join(target, 'bin', 'intake-check.mjs')); // intake gate (SKILL.md step 3)
-  await copyFile(join(packageRoot, 'bin', 'a11y-check.mjs'), join(target, 'bin', 'a11y-check.mjs')); // accessibility checker (SKILL.md step 3, medium)
+  // check = web acceptance (step 5), intake-check = intake gate (step 3), a11y-check = accessibility (step 3, medium), check-all runs them; level, md, doc-id, unified are what they import.
+  for (const f of ['check', 'intake-check', 'a11y-check', 'check-all', 'level', 'md', 'doc-id', 'unified']) await copyFile(join(packageRoot, 'bin', `${f}.mjs`), join(target, 'bin', `${f}.mjs`));
   if (await isDirectory(sourceDocs)) {
     await mkdir(join(target, 'docs'), { recursive: true });
     for (const entry of await readdir(sourceDocs, { withFileTypes: true })) {

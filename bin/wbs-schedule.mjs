@@ -2,6 +2,7 @@
 // bin/wbs-schedule.mjs [intent.md|intake.md] [--lanes N] — schedule estimate from the § 2 WBS table (docs/policies/wbs-first-planning.md § Schedule).
 // Exit 0 = ok; 1 = dependency cycle or unknown id in `depends on`; 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
+import { tables } from './md.mjs';
 
 const args = process.argv.slice(2);
 let lanes = 1; let file;
@@ -16,15 +17,9 @@ try {
   text = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
 } catch (e) { console.error(`cannot read ${file ?? ''}: ${e.message}`); process.exit(2); }
 
-// First table whose header has `id` and `depends on`; same cell split as intake-check.mjs.
-let head = null; const rows = [];
-for (const line of text.split('\n')) {
-  if (!line.trim().startsWith('|')) { if (rows.length) break; head = null; continue; }
-  const cells = line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
-  if (cells.every((c) => /^:?-{3,}:?$/.test(c))) continue;
-  if (!head) { const h = cells.map((c) => c.toLowerCase()); if (h.includes('id') && h.includes('depends on')) head = h; continue; }
-  rows.push(cells);
-}
+// First table whose header has `id` and `depends on`.
+const [[h0, ...rows] = []] = tables(text).filter((t) => { const h = t[0].map((c) => c.toLowerCase()); return h.includes('id') && h.includes('depends on'); });
+const head = h0?.map((c) => c.toLowerCase());
 if (!head) { console.error('wbs-schedule: no WBS table (columns id, depends on) found'); process.exit(2); }
 const col = (n) => head.findIndex((h) => h === n || h.startsWith(`${n} `) || h.startsWith(`${n}(`));
 const [cId, cPar, cKind, cDep, cEst, cAct] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual'].map(col);

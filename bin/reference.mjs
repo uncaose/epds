@@ -141,7 +141,7 @@ export function runReference(argv, packageRoot) {
   return { output, exit: output.exit };
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+const isMain = process.argv[1] && fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
 if (isMain) {
   const packageRoot = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
   const { output, exit } = runReference(process.argv.slice(2), packageRoot);

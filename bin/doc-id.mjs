@@ -3,14 +3,14 @@
 // Issues the next document id (KIND-NNN) into the ledger DOCS.md and traces ids. Node stdlib only. Exit 0 ok / 1 check failure / 2 usage.
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { rows as mdRows } from './md.mjs';
 
 const ID = /^[A-Z]{3}-[0-9]{3}$/;
 const DOC = /Doc:\s*([^\s·<]+)\s+r(\d+)\s*·\s*prev:\s*([^\s·<]+)\s*·\s*next:\s*([^\s·<]+)/;
 const KNOWN = ['intent.md', 'intent.html', 'LIFECYCLE.md', 'lifecycle.html', 'GUIDE.md', 'INSTALL.md', 'USE.md', 'OPERATE.md', 'RECOVER.md', 'REMOVE.md'];
-const rowsOf = (txt) => txt.split('\n').filter((l) => l.trim().startsWith('|') && !/^\|[\s:|-]+\|$/.test(l.trim())).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
 export function parseLedger(txt) {
-  const rows = rowsOf(txt);
+  const rows = mdRows(txt);
   const legend = rows.filter((r) => r.length === 2 && ID.test(`${r[0]}-000`)).map((r) => r[0]);
   const hi = rows.findIndex((r) => r[0] === 'id' && r[1] === 'rev');
   const docs = hi < 0 ? [] : rows.slice(hi + 1).filter((r) => r.length >= 9 && r[0] !== 'id').map((r) => ({ id: r[0], rev: r[1], title: r[2], files: r[3].split(',').map((f) => f.trim()).filter(Boolean), stage: r[4], prev: r[5], next: r[6], status: r[7] }));
@@ -60,7 +60,7 @@ export function checkLedger(ledger) {
   return bad;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1])) {
   const a = process.argv.slice(2);
   const opt = (n) => { const i = a.indexOf(n); return i < 0 ? undefined : a.splice(i, 2)[1]; };
   const ledger = opt('--ledger') || 'DOCS.md';

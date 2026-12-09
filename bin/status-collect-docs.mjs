@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { hasUnifiedMark } from './unified.mjs';
+import { rows as mdRows } from './md.mjs';
 
 const STAGE_NAMES = {
   '\uac1c\uc120': 'Improvement'
@@ -19,10 +20,7 @@ export function collectLifecycle(target) {
   }
   let total = 0, done = 0, inProgress = 0, notStarted = 0, firstOpenStage = null;
   try {
-    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
-      .filter((l) => l.trim().startsWith('|') && l.trim().endsWith('|'));
-    for (const line of lines) {
-      const cells = line.split('|').map((c) => c.trim()).filter(Boolean);
+    for (const cells of mdRows(fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n'))) {
       const icon = cells.find((c) => ['✅', '🔄', '❌'].includes(c));
       if (!icon) continue;
       total += 1;
@@ -73,10 +71,8 @@ export function collectMetricsStatus(target) {
     const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
     const measuredLine = lines.map((l) => l.trim().match(/^Measured:\s*(\S.*)$/)).find(Boolean);
     if (measuredLine) measuredAt = measuredLine[1].trim();
-    const tableLines = lines.filter((l) => l.trim().startsWith('|') && l.trim().endsWith('|'));
-    for (const line of tableLines) {
-      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-      if (cells.length < 4 || /^-+$/.test(cells[0]) || cells[0].toLowerCase() === 'metric') continue;
+    for (const cells of mdRows(lines.join('\n'))) {
+      if (cells.length < 4 || cells[0].toLowerCase() === 'metric') continue;
       const current = Number(cells[1]);
       const targetVal = Number(cells[2]);
       const direction = cells[3].toLowerCase();

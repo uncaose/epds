@@ -237,7 +237,7 @@ export function runStatus(argv) {
   output.snapshot = writeSnapshot(snapshotDir(target, opts), output);
   return { output, exit: output.exit };
 }
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+const isMain = process.argv[1] && fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
 if (isMain) {
   const { output, exit } = runStatus(process.argv.slice(2));
   console.log(JSON.stringify(output, null, 2));

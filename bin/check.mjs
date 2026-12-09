@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { epdsLevel } from './level.mjs';
+import { isPlaceholder, lifecycleRows } from './md.mjs';
 
 const argv = process.argv.slice(2);
 const verbose = argv.includes('--verbose');
@@ -16,18 +17,15 @@ const [htmlArg, checksArg] = argv.filter((a) => a !== '--verbose');
 // LIFECYCLE.md mode: every table row needs all 5 cells filled, no <placeholder>, and an exit code in the last cell.
 // v9: the exit code must be 0, and a `check.mjs [<html>] <checks>.json` command is re-run here (rows are re-run, not just read); other commands are counted as "not re-run".
 if (htmlArg && htmlArg.endsWith('.md') && !checksArg) {
-  const lv = epdsLevel(); // v10: only high records evidence and gates
+  const lv = epdsLevel(path.dirname(path.resolve(htmlArg))); // v10: only high records evidence and gates; the level comes from the checked file's folder
   if (lv !== 'high') { console.log(`EPDS level: ${lv} - LIFECYCLE gate off (set EPDS_LEVEL=high or epds/level to enable)`); process.exit(0); }
-  let text = fs.readFileSync(htmlArg, 'utf8').split(/^## Example.*$/m)[0];
-  const outline = /^## 1\. Outline[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text); if (outline) text = outline[1]; // one-file layout: only the Outline table is the gate
-  const rows = text.split('\n').filter((l) => l.trim().startsWith('|') && !/^\|[\s:|-]+\|$/.test(l.trim())).slice(1) // slice(1) = header
-    .map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+  const rows = lifecycleRows(fs.readFileSync(htmlArg, 'utf8')); // one-file layout: only the Outline table is the gate
   const bad = []; let notRerun = 0;
   const dir = path.dirname(path.resolve(htmlArg));
   rows.forEach((c, i) => {
     const who = c[0] || `row ${i + 1}`;
     if (c.length !== 5 || c.some((x) => !x)) bad.push(`FAIL ${who} -- empty cell (all 5 columns must be filled)`);
-    else if (c.some((x) => /<[^>]*>/.test(x))) bad.push(`FAIL ${who} -- unfilled <placeholder>`);
+    else if (c.some(isPlaceholder)) bad.push(`FAIL ${who} -- unfilled <placeholder>`);
     else if (!/exit(\s*code)?\s*[=:]?\s*\d+/i.test(c[4])) bad.push(`FAIL ${who} -- "how executed" has no exit code`);
     else if (Number(/exit(?:\s*code)?\s*[=:]?\s*(\d+)/i.exec(c[4])[1]) !== 0) bad.push(`FAIL ${who} -- recorded exit code is not 0`);
     else {

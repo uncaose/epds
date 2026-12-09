@@ -4,6 +4,7 @@
 // Exit 0 = every check passes; exit 1 = failures listed one per line; exit 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
 import { epdsLevel } from './level.mjs';
+import { fAnswer, isSmall, tables as mdTables } from './md.mjs';
 
 // --template small: short small-task skeleton. --template: print the minimal intake skeleton (0 sources, A why rows + metric row, B form/infrastructure, C stage row, E, F, TRIVIAL line); no template file read needed.
 if (process.argv[2] === '--template' && process.argv[3] === 'small') {
@@ -88,7 +89,7 @@ try {
 } catch (e) { console.error(`cannot read ${file}: ${e.message}`); process.exit(2); }
 if (text === undefined) { console.error('intake-check: no intake found: write QUESTIONS.md (small: run intake-check.mjs --template small; larger: --template, saved as intent.md)'); process.exit(1); }
 
-const small = epdsLevel() !== 'high' && /^Size:[ \t]*small\b/mi.test(raw || text); // small: an answered QUESTIONS round is the approval, no approver/date cell (below high)
+const small = epdsLevel() !== 'high' && isSmall(raw || text); // small: an answered QUESTIONS round is the approval, no approver/date cell (below high)
 const bad = [];
 const empty = (v) => !v || /^<.*>$/.test(v.trim()) || /^(-|tbd|todo)$/i.test(v.trim()) || /^n\/a:?$/i.test(v.trim());
 // A cell may be N/A only with a reason after the colon (`N/A: reason`); empty() already rejects a bare N/A.
@@ -96,23 +97,14 @@ const naNoReason = (v) => { const t = v.trim(); if (!/^n\/a\b/i.test(t)) return 
 
 // Tables under a "### <letter>." heading: array of tables, each = array of rows (cells[]), header and separator rows dropped.
 function tables(letter, optional = false) {
-  const m = text.match(new RegExp(`^###\\s+${letter}\\.[^\\n]*\\n([\\s\\S]*?)(?=^#{1,3}\\s|(?![\\s\\S]))`, 'm'));
-  if (!m) { if (!optional) bad.push(`section ${letter} missing: add a \`### ${letter}. ...\` table (copy it from \`intake-check.mjs --template\`)`); return []; }
-  const out = []; let cur = null;
-  for (const line of m[1].split('\n')) {
-    if (!line.trim().startsWith('|')) { cur = null; continue; }
-    if (!cur) { cur = []; out.push(cur); }
-    const cells = line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|')); // `\|` stays inside a cell
-    if (cells.every((c) => /^:?-{3,}:?$/.test(c))) continue;
-    cur.push(cells);
-  }
-  return out.map((t) => t.slice(1)); // drop header
+  if (!optional && !text.split('\n').some((l) => l.startsWith(`### ${letter}.`))) bad.push(`section ${letter} missing: add a \`### ${letter}. ...\` table (copy it from \`intake-check.mjs --template\`)`);
+  return mdTables(text, `### ${letter}.`).map((t) => t.slice(1)); // drop header
 }
 
 // TRIVIAL one-line intake (templates/intake.md section 0): no section A, so only purpose and done check are checked.
 // TRIVIAL only when the whole input, minus blank, title and Status lines, is that one line.
 const st = (text.match(/^Status:[ \t]*(.*)$/m) || [])[1] || '';
-const approved = /approved/i.test(st);
+const approved = /^(intake\s+)?approved\b/i.test(st.trim()); // `approved` as the leading word (after an optional "intake"): "to be approved", "unapproved" are not approvals
 const noApprover = approved && !small && !/\bby\s+[^<>]*\S[^<>]*\s+on\s+\d{4}-\d{2}-\d{2}\b/i.test(st);
 const rest = text.split('\n').filter((l) => l.trim() && !/^#\s/.test(l) && !/^(Status|Size):/.test(l));
 const triv = rest.length === 1 && rest[0].match(/^Purpose:[ \t]*(.*?)[ \t]*\|[ \t]*Done check:[ \t]*(.*)$/);
@@ -142,7 +134,7 @@ measures.forEach((r, i) => {
   if (empty(r[5]) || /^n\/a\b/i.test(r[5].trim())) bad.push(`measure ${i + 1}: no done check`); // N/A is not a check
 });
 
-// B: axes are optional; a missing section or missing rows pass, rows that are present keep every check below.
+// B: the form and infrastructure rows are required (templates/intake.md); every other axis row is optional, but a row that is present keeps every check below.
 const [axes = []] = tables('B', true);
 const AXES = ['target', 'organization', 'end-state', 'form', 'infrastructure', 'ai-model', 'promotion', 'feedback', 'operation', 'resources', 'start'];
 const seen = new Set();
@@ -188,7 +180,7 @@ conds.forEach((r, i) => {
   if (!empty(r[3]) && !/^(covered|adds|replaces|unavailable -> fallback|conflict)(:\s*\S.*)?$/i.test(r[3].trim())) bad.push(`intent condition ${i + 1}: handling must be covered | adds | replaces | unavailable -> fallback | conflict`);
 });
 const [screen = []] = tables('F');
-const fAns = (q) => ((screen.find((r) => r[0].toLowerCase() === q) || [])[1] || '').trim().toLowerCase();
+const fAns = (q) => fAnswer(text, q);
 if (!['make', 'skip'].includes(fAns('make'))) bad.push('screen design: row "make" must be make | skip');
 if (!['stepwise', 'all at once'].includes(fAns('progress'))) bad.push('screen design: row "progress" must be stepwise | all at once');
 if (screen.some((r) => r[0].toLowerCase() === 'format') && !['md + html', 'html only', 'md only'].includes(fAns('format'))) bad.push('screen design: row "format" must be md + html | html only | md only'); // a missing row stays allowed (old intakes)
