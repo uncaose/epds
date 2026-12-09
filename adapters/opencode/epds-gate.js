@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const CAP = 3;
-const epds = process.env.EPDS_DIR || path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const epds = process.env.EPDS_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const { epdsLevel } = await import(pathToFileURL(path.join(epds, 'bin', 'level.mjs')).href); // works from a copied plugin via EPDS_DIR
 const sent = new Map(); // sessionID -> re-prompts sent
 

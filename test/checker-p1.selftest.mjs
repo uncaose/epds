@@ -34,6 +34,11 @@ const rowsOk = ['first visit', 'add', 'end', 'after end'].map((s) => `| ${s} | a
 {
   const sp = path.join(mk(), 'a b'); fs.mkdirSync(sp);
   for (const d of ['bin', 'adapters', 'templates']) fs.cpSync(path.join(root, d), path.join(sp, d), { recursive: true });
+  fs.copyFileSync(path.join(root, 'package.json'), path.join(sp, 'package.json'));
+  const adapter = pathToFileURL(path.join(sp, 'adapters', 'opencode', 'epds-gate.js')).href;
+  const adapterEnv = env(); delete adapterEnv.EPDS_DIR;
+  const loaded = node('--input-type=module', ['-e', `import { EpdsGate } from ${JSON.stringify(adapter)}; console.log(typeof EpdsGate);`], sp, adapterEnv);
+  ok('p1-2 OpenCode adapter loads from a folder with a space without EPDS_DIR', loaded.status === 0 && loaded.stdout.trim() === 'function');
   const c = node(path.join(sp, 'bin', 'check-all.mjs'), [], mk(), { EPDS_LEVEL: 'low' });
   ok('p1-2 check-all from a folder with a space: summary, exit 0', c.status === 0 && /^EPDS check: /m.test(c.stdout));
   const w = mk(); fs.writeFileSync(path.join(w, 'LIFECYCLE.md'), `# L\n\n${H}${rowsOk}\n`);
