@@ -33,7 +33,7 @@
 <line x1="400" y1="540" x2="400" y2="564" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="80" y="564" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
 <text x="100" y="594" font-size="21" font-weight="700" fill="#111">5. module</text>
-<text x="270" y="594" font-size="15" fill="#333">functions of one domain x layer cell</text>
+<text x="270" y="594" font-size="15" fill="#333">implementation unit (crate, module), may span layers</text>
 <text x="100" y="622" font-size="16" fill="#111">example: mod1</text>
 <text x="100" y="646" font-size="13" fill="#666">standard: module (SEI); UML Package (namespace for its members) related</text>
 <line x1="400" y1="660" x2="400" y2="684" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
