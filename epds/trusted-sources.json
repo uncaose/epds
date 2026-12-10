@@ -989,7 +989,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "official preview PDF shows 3.1.19 requirement, 3.1.23 requirements traceability, 3.1.24 RTM, 3.2 abbreviation RTM (per peer check; this agent got HTTP 403)"
+        "activity": "official preview PDF shows 3.1.19 requirement, 3.1.23 requirements traceability, 3.1.24 RTM, 3.2 abbreviation RTM (verified 2026-12-10 by a separate reviewer session; this agent got HTTP 403) ; reviewer URL (located by search, not opened by this agent): https://cdn.standards.iteh.ai/sist-preview/72089/62bb2ea1ef8b4f33a80d984f826267c1/ISO-IEC-IEEE-29148-2018.pdf"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1048,7 +1048,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "publisher sample PDF: 2.4 Layered Style, module is an implementation unit of software, ch.5 allocation views (per peer check); implementation style 5.5 index only = excerpt; this agent saw only the SEI book page"
+        "activity": "publisher sample PDF: 2.4 Layered Style, module is an implementation unit of software, ch.5 allocation views (verified 2026-12-10 by a separate reviewer session); implementation style 5.5 index only = excerpt; this agent saw only the SEI book page"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1077,7 +1077,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "SysML 1.5 section 15.1 allocation example \"functions to components\" (per peer check, copy; this agent got HTTP 403)"
+        "activity": "SysML 1.5 section 15.1 allocation example \"functions to components\" (verified 2026-12-10 by a separate reviewer session, copy; this agent got HTTP 403) ; reviewer URL (located by search, not opened by this agent): https://sysml.org/.res/docs/specs/OMGSysML-v1.5-17-05-01.pdf"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1087,10 +1087,10 @@
     },
     {
       "id": "uml-package",
-      "url": "https://www.omg.org/spec/UML/",
+      "url": "https://www.omg.org/spec/UML/2.5.1",
       "kind": "doc",
       "name": "OMG UML (package)",
-      "purpose": "Standard name for package",
+      "purpose": "Standard name for package; related term for the module level",
       "perspectives": [
         "delivery"
       ],
@@ -1106,12 +1106,12 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "HTTP 403 on 2026-12-10; text not seen"
+        "activity": "UML 2.5.1 section 12.2.3.1 Package (a namespace for its members): verified 2026-12-10 by a separate reviewer session; this agent got HTTP 403 on the spec index"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
       "origin": "harness",
-      "checked": "unverified",
+      "checked": "verified",
       "checked_at": "2026-12-10"
     },
     {
@@ -1135,7 +1135,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "PMI Lexicon WBS and work package, excerpt only (per peer check; this agent got HTTP 403)"
+        "activity": "PMI Lexicon WBS and work package, excerpt only (verified 2026-12-10 by a separate reviewer session; this agent got HTTP 403)"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",

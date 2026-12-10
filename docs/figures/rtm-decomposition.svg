@@ -8,8 +8,8 @@
 <line x1="760" y1="800" x2="760" y2="90" stroke="#0a5cff" stroke-width="3" marker-end="url(#ab)"/>
 <text x="782" y="445" font-size="15" fill="#0a5cff" transform="rotate(90 782 445)" text-anchor="middle">build (bottom to top, test first)</text>
 <rect x="80" y="84" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
-<text x="100" y="114" font-size="21" font-weight="700" fill="#111">1. requirement</text>
-<text x="270" y="114" font-size="15" fill="#333">one stated need = one matrix row</text>
+<text x="100" y="114" font-size="21" font-weight="700" fill="#111">1. requirement(feature)</text>
+<text x="360" y="114" font-size="15" fill="#333">one stated need = one matrix row</text>
 <text x="100" y="142" font-size="16" fill="#111">example: R1 show monthly totals</text>
 <text x="100" y="166" font-size="13" fill="#666">standard: requirement (ISO/IEC/IEEE 29148)</text>
 <line x1="400" y1="180" x2="400" y2="204" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
@@ -27,15 +27,15 @@
 <line x1="400" y1="420" x2="400" y2="444" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="80" y="444" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
 <text x="100" y="474" font-size="21" font-weight="700" fill="#111">4. allocation</text>
-<text x="270" y="474" font-size="15" fill="#333">where the unit sits: core, module, shared, app</text>
-<text x="100" y="502" font-size="16" fill="#111">example: module</text>
+<text x="270" y="474" font-size="15" fill="#333">where the unit sits: core, shared, app, server, tool, docs</text>
+<text x="100" y="502" font-size="16" fill="#111">example: core</text>
 <text x="100" y="526" font-size="13" fill="#666">standard: allocate / allocated to (NASA 4.3, SEI, SysML)</text>
 <line x1="400" y1="540" x2="400" y2="564" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="80" y="564" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
 <text x="100" y="594" font-size="21" font-weight="700" fill="#111">5. module</text>
-<text x="270" y="594" font-size="15" fill="#333">implementation unit, shipped and versioned together</text>
+<text x="270" y="594" font-size="15" fill="#333">functions of one domain x layer cell</text>
 <text x="100" y="622" font-size="16" fill="#111">example: mod1</text>
-<text x="100" y="646" font-size="13" fill="#666">standard: module (SEI), UML package related</text>
+<text x="100" y="646" font-size="13" fill="#666">standard: module (SEI); UML Package (namespace for its members) related</text>
 <line x1="400" y1="660" x2="400" y2="684" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="80" y="684" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
 <text x="100" y="714" font-size="21" font-weight="700" fill="#111">6. function</text>
@@ -54,7 +54,7 @@
 <rect x="80" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="902" font-size="14" fill="#111" text-anchor="middle">R1</text>
 <rect x="187" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="902" font-size="14" fill="#111" text-anchor="middle">D1</text>
 <rect x="293" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="902" font-size="14" fill="#111" text-anchor="middle">logic</text>
-<rect x="400" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="902" font-size="14" fill="#111" text-anchor="middle">module</text>
+<rect x="400" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="902" font-size="14" fill="#111" text-anchor="middle">core</text>
 <rect x="507" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="902" font-size="14" fill="#111" text-anchor="middle">mod1</text>
 <rect x="613" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="902" font-size="14" fill="#111" text-anchor="middle">fn1</text>
 <rect x="80" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="932" font-size="14" fill="#111" text-anchor="middle">R1</text>
