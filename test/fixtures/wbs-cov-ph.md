@@ -1,4 +1,4 @@
-| id | requirement | status | plan | owner |
+| id | name | status | stage | worker_branch |
 |---|---|---|---|---|
 | REQ-1 | a | ok | | |
 | REQ-2 | b | MISSING | no plan | - |

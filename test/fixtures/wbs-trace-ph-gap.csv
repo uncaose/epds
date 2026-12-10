@@ -1,3 +1,3 @@
-slice_id,requirement,domain,layer,place,blocks,plan_stage,lane,status,done_check
-S1,Show totals,expense,screen,home,B01,,lane-a,ok,C1
-S2,Navigate,nav,screen,nav,NAV-1 (proposed),no plan,no plan,MISSING,C2
+id,name,domain,layer,place,functions,stage,worker_branch,status,done_check,receipt
+S1,Show totals,expense,screen,home,B01,,lane-a,ok,C1,
+S2,Navigate,nav,screen,nav,NAV-1 (proposed),no plan,no plan,MISSING,C2,
