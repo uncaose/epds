@@ -39,7 +39,7 @@ A property or metamorphic check is a check like any other: show it failing on a 
 
 **Traceability**: give every check an id (for example `C1`). Every done or acceptance criterion maps to at least one check id.
 
-- In the intake decomposition table (`templates/intake.md`), the verify-condition cell starts with the check id and names the catalog method it uses (for example `C1 M1 example test: npm test -> exit 0`).
+- In the intake WBS schedule table (`templates/intake.md` 2b), the verify-condition cell starts with the check id and names the catalog method it uses (for example `C1 M1 example test: npm test -> exit 0`).
 - Where the id appears next depends on the completion path (no new table is required for `low` or TRIVIAL):
 
   | Path | Where the check id appears |

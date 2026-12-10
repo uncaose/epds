@@ -989,7 +989,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "official preview PDF shows 3.1.19 requirement, 3.1.23 requirements traceability, 3.1.24 RTM, 3.2 abbreviation RTM (verified 2026-12-10 by a separate reviewer session; direct fetch returned HTTP 403) ; reviewer URL (located by search, not opened directly): https://cdn.standards.iteh.ai/sist-preview/72089/62bb2ea1ef8b4f33a80d984f826267c1/ISO-IEC-IEEE-29148-2018.pdf"
+        "activity": "official preview PDF shows 3.1.19 requirement, 3.1.23 requirements traceability, 3.1.24 RTM, 3.2 abbreviation RTM (excerpt checked 2026-12-10; direct fetch returned HTTP 403); preview PDF: https://cdn.standards.iteh.ai/sist-preview/72089/62bb2ea1ef8b4f33a80d984f826267c1/ISO-IEC-IEEE-29148-2018.pdf"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1044,7 +1044,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "page opened 2026-12-10"
+        "activity": "Table 4.2-2 read in NASA/SP-2016-6105 Rev 2 PDF p.69: Requirement ID, Rationale, Traced from, Owner, Verification method, Verification lead, Verification level; PDF table read 2026-12-10"
       },
       "added": "2026-12-10",
       "origin": "harness",
@@ -1054,7 +1054,7 @@
       "name": "NASA Systems Engineering Handbook 4.2 Technical Requirements Definition",
       "purpose": "Requirement metadata is a project choice: the handbook gives examples of useful metadata, not a fixed list",
       "note": "cited by docs/policies/wbs-first-planning.md requirement attributes",
-      "checked": "verified",
+      "checked": "PDF table read 2026-12-10",
       "quote": "examples of the types of metadata that might be useful"
     },
     {
@@ -1074,7 +1074,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "secondary quotation only; the original was not opened"
+        "activity": "clause 5.2.8.2 read in a licensed copy; also lists Owner and Stakeholder Priority; original clause text read 2026-12-10"
       },
       "added": "2026-12-10",
       "origin": "harness",
@@ -1082,10 +1082,40 @@
       "id": "iso-29148-attributes",
       "url": "https://www.iso.org/standard/72089.html",
       "name": "ISO/IEC/IEEE 29148:2018 clause 5.2.8 requirements attributes",
-      "purpose": "Requirement attributes; the identification of a requirement is never changed nor reused; paywalled, cited by clause id only",
+      "purpose": "Requirement attributes (clause 5.2.8.2 lists identification, Owner and Stakeholder Priority); the identification of a requirement is never changed nor reused; paywalled, cited by clause id only",
       "note": "cited by docs/policies/wbs-first-planning.md id rule",
-      "checked": "secondary quotation",
-      "quote": "never changed nor reused"
+      "checked": "original clause text read 2026-12-10",
+      "quote": "never changed (even if the identified requirement changes) nor is it reused"
+    },
+    {
+      "kind": "doc",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "summary sheet p.6: A15 Unique Identifier*, A16 Unique Name, A34 Priority*, A1 Rationale*, A19 Owner*, A8 verification method*, A40 Type/Category; asterisk = minimum set; summary sheet read 2026-12-10"
+      },
+      "added": "2026-12-10",
+      "origin": "harness",
+      "checked_at": "2026-12-10",
+      "id": "incose-gtwr-v4-attributes",
+      "url": null,
+      "name": "INCOSE Guide to Writing Requirements v4 (INCOSE-TP-2010-006-04, June 2023) attributes",
+      "purpose": "Requirement attribute examples; summary sheet marks a minimum set with an asterisk",
+      "note": "cited by docs/policies/wbs-first-planning.md requirement attributes",
+      "checked": "summary sheet read 2026-12-10",
+      "quote": "A15 Unique Identifier"
     },
     {
       "id": "sei-views-and-beyond",
@@ -1108,7 +1138,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "publisher sample PDF: 2.4 Layered Style, module is an implementation unit of software, ch.5 allocation views (verified 2026-12-10 by a separate reviewer session); implementation style 5.5 index only = excerpt; direct fetch saw only the SEI book page"
+        "activity": "publisher sample PDF: 2.4 Layered Style, module is an implementation unit of software, ch.5 allocation views (excerpt checked 2026-12-10); implementation style 5.5 index only = excerpt; direct fetch saw only the SEI book page"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1137,7 +1167,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "SysML 1.5 section 15.1 allocation example \"functions to components\" (verified 2026-12-10 by a separate reviewer session, copy; direct fetch returned HTTP 403) ; reviewer URL (located by search, not opened directly): https://sysml.org/.res/docs/specs/OMGSysML-v1.5-17-05-01.pdf"
+        "activity": "SysML 1.5 section 15.1 allocation example \"functions to components\" (excerpt checked 2026-12-10, copy; direct fetch returned HTTP 403) ; copy URL: https://sysml.org/.res/docs/specs/OMGSysML-v1.5-17-05-01.pdf"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1166,7 +1196,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "UML 2.5.1 section 12.2.3.1 Package (a namespace for its members): verified 2026-12-10 by a separate reviewer session; direct fetch returned HTTP 403 on the spec index"
+        "activity": "UML 2.5.1 section 12.2.3.1 Package (a namespace for its members): excerpt checked 2026-12-10; direct fetch returned HTTP 403 on the spec index"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
@@ -1179,7 +1209,7 @@
       "url": "https://www.pmi.org/pmbok-guide-standards/foundational/pmbok",
       "kind": "doc",
       "name": "PMBOK Guide (work breakdown structure)",
-      "purpose": "Work split axis: work package, stage, lane; PMBOK is paywalled, PMI Lexicon excerpt only",
+      "purpose": "Work split axis: work package, stage, worker branch; PMBOK is paywalled, PMI Lexicon excerpt only",
       "perspectives": [
         "delivery"
       ],
@@ -1195,7 +1225,7 @@
         "invoke": null,
         "license": null,
         "last_release": null,
-        "activity": "PMI Lexicon WBS and work package, excerpt only (verified 2026-12-10 by a separate reviewer session; direct fetch returned HTTP 403)"
+        "activity": "PMI Lexicon WBS and work package, excerpt only (excerpt checked 2026-12-10; direct fetch returned HTTP 403)"
       },
       "added": "2026-12-10",
       "note": "cited by docs/policies/wbs-first-planning.md term comparison table",

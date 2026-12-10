@@ -76,13 +76,21 @@ Axes: target, organization, end-state, form, infrastructure, ai-model, promotion
 | progress | <stepwise or all at once> | <reason> |
 | format | <md + html, html only or md only> | <reason; asked in the first question; no human = md + html> |
 
-## 2. Decomposition = WBS (proposed after section 1, approved before build)
+## 2. Decomposition = RTM + WBS schedule (proposed after section 1, approved before build)
 
-Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. This table is the requirements traceability matrix (RTM): requirement -> domain -> layer -> allocation -> module -> function (one matrix row per trace path; columns: `docs/policies/wbs-first-planning.md`). Split to the smallest unit (`docs/policies/wbs-first-planning.md`); start a unit only when its `depends on` ids are `done`. TRIVIAL: one row.
+Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. Two tables (columns and rules: `docs/policies/wbs-first-planning.md`): 2a is the requirements traceability matrix (RTM), one row per trace path requirement -> domain -> layer -> allocation -> module -> function; 2b is the WBS schedule on the side axis. Split to the smallest unit; start a unit only when its `depends on` ids are `done`. TRIVIAL: one row in 2b, no 2a.
 
-| id | parent | unit | kind | domain | layer | allocation | owner of the decision | depends on | size | estimate (P50/P90 min) | tier | wait reason | verify condition | status | actual (min) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| <1.2.3> | <1.2> | <one verifiable change> | <kind> | <domain> | <layer> | <allocation> | <owner> | <ids or -> | <S/M/L> | <P50/P90 or one number> | <cheap/mid/top> | <empty if running> | <check id> <method>: <command + exit code> | <todo/doing/blocked/done/unverified> | <minutes when done> |
+### 2a. Requirements traceability matrix (RTM)
+
+| requirement | name | domain | layer | allocation | module | function | status | work_package | stage | worker_branch | done_check | receipt |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| <REQ-001> | <short requirement name> | <domain> | <layer> | <allocation> | <module> | <function id> | <done/retired/missing/other = unfinished> | <optional> | <stage> | <worker branch> | <optional> | <sha:path on done rows> |
+
+### 2b. WBS schedule (side axis)
+
+| id | parent | unit | kind | req | owner of the decision | depends on | size | estimate (P50/P90 min) | tier | wait reason | verify condition | status | actual (min) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| <1.2.3> | <1.2> | <one verifiable change> | <kind> | <REQ-001> | <owner> | <ids or -> | <S/M/L> | <P50/P90 or one number> | <cheap/mid/top> | <empty if running> | <check id> <method>: <command + exit code> | <todo/doing/blocked/done/unverified> | <minutes when done> |
 
 ## 3. Corrections
 

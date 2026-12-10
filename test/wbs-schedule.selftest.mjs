@@ -181,10 +181,50 @@ r = mod(WBSF('cov-shared'), '| core | expense |', '| app | |');
 ok('check 6: shared depending on a non-shared unit with no domain is fine', r.status === 0);
 r = mod(WBSF('cov-shared'), '| shared |  | 1.2', '| core | expense | 1.2');
 ok('check 6: non-shared unit may depend on a domain unit', r.status === 0);
-// matrix function cells link leaves in WBS mode
-fs.writeFileSync(path.join(tmp, 'link.md'), `| requirement | name | domain | layer | allocation | module | function | status | stage | worker_branch |\n|---|---|---|---|---|---|---|---|---|---|\n| REQ-001 | a | d | l | core | m | 1.1 | doing | | lane-a |\n| REQ-002 | b | d | l | core | m | 1.9 | doing | | lane-a |\n\n| id | parent | kind | allocation | domain | depends on | estimate (P50/P90 min) |\n|---|---|---|---|---|---|---|\n| 1 | | root | | | - | |\n| 1.1 | 1 | code | core | d | - | 10/20 |\n`);
-r = wbs(path.join(tmp, 'link.md'));
-ok('check 6: matrix function links a leaf; unknown function id -> exit 1', fails(r, 'function 1.9 is not a WBS leaf') && !r.stderr.includes('REQ-001 has no function'));
+// Combined intake: 2a matrix + 2b WBS in one file. 2a rows run the trace checks, then the schedule runs; 2b alone runs the schedule.
+const MX = (rows) => `| ${H.split(',').join(' | ')} |\n|${H.split(',').map(() => '---').join('|')}|\n${rows.map((x) => `| ${x.split(',').join(' | ')} |`).join('\n')}\n`;
+const WB = '\n| id | parent | unit | kind | req | depends on | estimate (P50/P90 min) |\n|---|---|---|---|---|---|---|\n| 1 |  | root | root |  | - |  |\n| 1.1 | 1 | a | code | REQ-001 | - | 10/20 |\n';
+const intake = (body, size = 'Size: large\n') => { const f = path.join(tmp, `i${k++}.md`); fs.writeFileSync(f, `# Intake: t\n${size}\n${body}`); return wbs(f); };
+r = intake(MX([row()]) + WB);
+ok('combined 2a+2b, Size: large: trace checks run (mode line), then the schedule', r.status === 0 && has(r, 'mode: traceability (matrix row checks first, then the schedule)') && has(r, 'critical path: 1.1') && has(r, 'coverage: 1 requirements, 1 functions'));
+r = intake(MX([row(), row({ requirement: 'REQ-002', module: 'm2' })]) + WB);
+ok('combined: a matrix failure (function in 2 homes) -> exit 1 before the schedule', fails(r, 'function fn1 has 2 homes') && !has(r, 'critical path'));
+r = intake(MX([row({ function: '' })]) + WB);
+ok('combined: unfinished matrix row with no function -> exit 1', fails(r, 'requirement REQ-001 has no function'));
+r = intake(MX([row({ function: '' })]) + WB, 'Size: small\n');
+ok('combined, Size: small: matrix checks skipped, schedule runs', r.status === 0 && !has(r, 'mode: traceability') && has(r, 'critical path'));
+r = intake(WB);
+ok('2b alone runs the schedule (no matrix checks)', r.status === 0 && has(r, 'critical path: 1.1') && !has(r, 'mode: traceability'));
+r = intake(MX([row()]));
+ok('2a alone, Size: large: traceability mode, schedule skipped', r.status === 0 && has(r, 'mode: traceability') && has(r, 'schedule skipped'));
+// The intake template 2a header = the policy's canonical column list; the CSV example in the policy passes.
+const tpl = fs.readFileSync(path.join(root, 'templates', 'intake.md'), 'utf8');
+const pol = fs.readFileSync(path.join(root, 'docs', 'policies', 'wbs-first-planning.md'), 'utf8');
+const tHead = tpl.split('\n').find((l) => /^\| requirement \|/.test(l)).split('|').slice(1, -1).map((c) => c.trim());
+ok('intake 2a header carries the canonical columns', ['requirement', 'name', 'domain', 'layer', 'allocation', 'module', 'function', 'status', 'work_package', 'stage', 'worker_branch', 'done_check', 'receipt'].every((c, n) => tHead[n] === c));
+const ex = /`(requirement,name,domain,layer,allocation,module,function,status,stage,worker_branch)`/.exec(pol);
+ok('policy start-point example lists the full required column set', !!ex);
+r = mx([row()], ex?.[1] ?? 'x');
+ok('policy example columns: CSV does not exit 2 (passes)', r.status === 0);
+
+// Nits: one-home is case-insensitive, receipt ./ prefix, per-column level-name examples, old-name extra column, one matrix per file.
+r = mx([row({ function: 'F1' }), row({ requirement: 'REQ-002', function: 'f1', module: 'm2' })]);
+ok('function ids compare case-insensitively: F1 in m1 and f1 in m2 -> 2 homes', fails(r, 'has 2 homes (m1, m2)'));
+r = mx([row({ function: 'F1' }), row({ requirement: 'REQ-002', function: 'f1' })]);
+ok('F1 and f1 in one module -> one function', r.status === 0 && has(r, '1 functions'));
+r = mx([done({ receipt: `${sha}:./ev.txt` })], H, '--repo', tmp);
+ok('receipt path with a leading ./ resolves', r.status === 0);
+for (const [c, eg] of [['domain', 'expense'], ['layer', 'logic'], ['allocation', 'core'], ['module', 'ledger']]) {
+  r = mx([row({ [c]: 'function' })]);
+  ok(`level-name message for ${c} gives its own example (${eg})`, fails(r, `use a real ${c} name such as ${eg}`));
+}
+r = mx([row()], 'requirement,name,domain,layer,allocation,module,function,status,worker_branch,plan');
+ok('extra column named like an old name (plan, no stage) -> exit 2 rename', r.status === 2 && r.stderr.includes('`plan` is now `stage`'));
+fs.writeFileSync(path.join(tmp, 'two.md'), `${MX([row()])}\n${MX([row({ requirement: 'REQ-002' })])}`);
+r = wbs(path.join(tmp, 'two.md'));
+ok('two matrix tables in one file -> exit 1 "one matrix per file"', fails(r, 'one matrix per file'));
+fs.writeFileSync(path.join(tmp, 'two2.md'), `# Intake: t\nSize: large\n\n${MX([row()])}\n${MX([row({ requirement: 'REQ-002' })])}${WB}`);
+ok('two matrix tables + WBS -> exit 1 "one matrix per file"', fails(wbs(path.join(tmp, 'two2.md')), 'one matrix per file'));
 
 fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(noGit, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
