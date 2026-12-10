@@ -78,7 +78,7 @@ Axes: target, organization, end-state, form, infrastructure, ai-model, promotion
 
 ## 2. Decomposition = WBS (proposed after section 1, approved before build)
 
-Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. This table is the requirements traceability matrix (RTM): feature -> domain -> layer -> allocation (`axis` may be named `allocation` or `placement`) -> package -> function. Split to the smallest unit (`docs/policies/wbs-first-planning.md`); start a unit only when its `depends on` ids are `done`. TRIVIAL: one row.
+Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. This table is the requirements traceability matrix (RTM): requirement -> domain -> layer -> allocation (`axis` may be named `allocation` or `placement`) -> module -> function. Split to the smallest unit (`docs/policies/wbs-first-planning.md`); start a unit only when its `depends on` ids are `done`. TRIVIAL: one row.
 
 | id | parent | unit | kind | axis | layer | owner of the decision | depends on | size | estimate (P50/P90 min) | tier | wait reason | verify condition | status | actual (min) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
