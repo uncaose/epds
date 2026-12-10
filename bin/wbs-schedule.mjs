@@ -2,14 +2,16 @@
 // bin/wbs-schedule.mjs [intent.md|intake.md] [--lanes N] — schedule estimate from the § 2 WBS table (docs/policies/wbs-first-planning.md § Schedule).
 // Exit 0 = ok; 1 = dependency cycle, unknown id in `depends on`, or a coverage failure (see below); 2 = usage/read error. Node stdlib only.
 import fs from 'node:fs';
+import nodePath from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { tables, isSmall } from './md.mjs';
 
 const args = process.argv.slice(2);
-let lanes = 1; let file;
+let lanes = 1; let file; let repo; let blocksFile;
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--lanes') lanes = Number(args[++i]); else file = args[i];
+  if (args[i] === '--lanes') lanes = Number(args[++i]); else if (args[i] === '--repo') repo = args[++i]; else if (args[i] === '--blocks') blocksFile = args[++i]; else file = args[i];
 }
-if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1]'); process.exit(2); }
+if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1] [--repo dir] [--blocks file]'); process.exit(2); }
 // A plan/owner/blocks/req cell counts only when it holds a real value: placeholders, `(proposed)` and `unadopted` are empty.
 const real = (v) => { const t = (v ?? '').trim(); return !!t && !/^(no plan|none|-|tbd|n\/a|\?)$/i.test(t) && !/\(proposed\)$/i.test(t) && !/unadopted/i.test(t); };
 // Tiny CSV reader (quoted fields, doubled quotes, commas and newlines inside quotes) -> one markdown table so the same reader applies.
@@ -46,6 +48,32 @@ if (!head) {
   if (pl < 0) console.log('note: no plan column (plan, plan_stage); gap rows are accepted only with an owner (owner, lane)');
   if (pl < 0 && ow < 0) console.log('note: no owner column either; every gap row will fail');
   const errs = [];
+  // Block list: a `--blocks` file or an in-file table with `block` + `used_by`; without one, blocks cells are not checked.
+  let blockIds = null;
+  try {
+    const bt = blocksFile ? fs.readFileSync(blocksFile, 'utf8').replace(/\r\n?/g, '\n') : null;
+    const [[bh = [], ...br] = []] = tables(bt ? (/\.csv$/i.test(blocksFile) ? csvToTable(bt) : bt) : text).filter((t) => lw(t).includes('block') && (blocksFile || lw(t).includes('used_by')));
+    const bi = bh.findIndex((c) => c.toLowerCase() === 'block');
+    if (bi >= 0) blockIds = new Set(br.map((r) => r[bi]).filter(Boolean));
+  } catch (e) { console.error(`cannot read ${blocksFile}: ${e.message}`); process.exit(2); }
+  // Done receipt: a `<sha>:<path>` pointer in a finished row's evidence/done_check cell must resolve in the repo (opt-in by format).
+  const ev = [tc('evidence'), tc('done_check')].filter((x) => x >= 0);
+  const dir = repo ?? nodePath.dirname(nodePath.resolve(file));
+  const inRepo = spawnSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { encoding: 'utf8' }).status === 0;
+  let noted = false;
+  for (const r of tr) {
+    if (!r[i] || !/^done$/i.test((r[st] ?? '').trim())) continue;
+    for (const m of ev.flatMap((x) => [...(r[x] ?? '').matchAll(/\b([0-9a-f]{7,40}):(\S+)/g)])) {
+      const [sha, rel] = [m[1], m[2].replace(/[),.;]+$/, '')];
+      if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
+      else if (rel.split(/[\\/]/).includes('..')) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
+      else if (!inRepo) { if (!noted) console.log(`note: no git repo at ${dir}; receipts not checked (pass --repo <dir>)`); noted = true; }
+      else if (spawnSync('git', ['-C', dir, 'cat-file', '-e', `${sha}:${rel}`]).status !== 0) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} does not resolve (fix the sha or path, or commit the evidence)`);
+    }
+  }
+  for (const r of tr) {
+    if (blockIds && r[i] && !/^(done|retired)$/i.test((r[st] ?? '').trim()) && real(r[b])) for (const t of r[b].split(/[,\s]+/).filter(Boolean)) if (!blockIds.has(t)) errs.push(`requirement ${r[i]}: blocks token "${t}" is not a block id in the block list (use listed ids only)`);
+  }
   for (const r of tr) {
     if (!r[i]) continue;
     const gap = /^(missing|gap)\b/i.test(r[st] ?? '');

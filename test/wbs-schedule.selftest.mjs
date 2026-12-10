@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // test/wbs-schedule.selftest.mjs — bin/wbs-schedule.mjs: chain, parallel lanes, cycle, unknown id, wait row, missing estimate.
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -54,4 +56,36 @@ r = csv('st-mix');
 ok('done/retired (any case, padded) pass; unknown and blank status need a plan', r.status === 1 && !r.stderr.includes('S1 ') && !r.stderr.includes('S2 ') && r.stderr.includes('S3 ') && r.stderr.includes('S4 '));
 r = csv('retired');
 ok('retired row with empty blocks is skipped by the no-leaf check', r.status === 0 && has(r, 'coverage: 2 requirements, ok'));
+// Receipts and block ids: temp git repo, tables written per case.
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-rcpt-'));
+const git = (...a) => spawnSync('git', ['-C', tmp, ...a], { encoding: 'utf8' });
+git('init', '-q'); fs.writeFileSync(path.join(tmp, 'ev.txt'), 'x\n'); git('add', 'ev.txt');
+git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'ev');
+const sha = git('rev-parse', 'HEAD').stdout.trim();
+const tbl = (rows, name = 't.csv') => { const f = path.join(tmp, name); fs.writeFileSync(f, `slice_id,requirement,blocks,plan_stage,lane,status,done_check\n${rows.join('\n')}\n`); return f; };
+const wbs = (f, ...a) => spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), f, ...a], { encoding: 'utf8' });
+r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:ev.txt`, 'S2,b,B02,,lane-a,done,C2']));
+ok('receipt <sha>:<path> resolves (pass); row without pointer unchecked', r.status === 0);
+r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:nope.txt`]));
+ok('receipt with missing path -> exit 1', r.status === 1 && r.stderr.includes('S1') && r.stderr.includes('does not resolve'));
+r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:/etc/passwd`]));
+ok('receipt with absolute path -> exit 1', r.status === 1 && r.stderr.includes('absolute'));
+r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:../ev.txt`]));
+ok('receipt with .. segment -> exit 1', r.status === 1 && r.stderr.includes('..'));
+const noGit = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-nogit-')); fs.writeFileSync(path.join(noGit, 't.csv'), `slice_id,requirement,blocks,plan_stage,lane,status,done_check\nS1,a,B01,,lane-a,done,${sha}:ev.txt\n`);
+r = wbs(path.join(noGit, 't.csv'), '--repo', noGit);
+ok('no git repo -> note, skip, exit 0', r.status === 0 && has(r, 'note: no git repo'));
+fs.writeFileSync(path.join(tmp, 'blocks.csv'), 'block,used_by\nB01,S1\nB02,S2\n');
+const bl = ['--blocks', path.join(tmp, 'blocks.csv')];
+r = wbs(tbl(['S1,a,"B01, B02",,lane-a,doing,C1']), ...bl);
+ok('block ids all in the block list -> pass', r.status === 0);
+r = wbs(tbl(['S1,a,B01 B09,,lane-a,doing,C1']), ...bl);
+ok('unknown block id -> exit 1', r.status === 1 && r.stderr.includes('B09'));
+r = wbs(tbl(['S1,a,see the nav notes,,lane-a,doing,C1']), ...bl);
+ok('free-text blocks -> exit 1', r.status === 1 && r.stderr.includes('not a block id'));
+r = wbs(tbl(['S1,a,anything goes,,lane-a,doing,C1']));
+ok('no block list -> blocks not checked', r.status === 0);
+r = wbs(tbl(['S1,a,B09,,lane-a,done,C1']), ...bl);
+ok('finished row blocks not checked against the list', r.status === 0);
+fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(noGit, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
