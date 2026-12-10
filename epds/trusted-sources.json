@@ -967,6 +967,181 @@
       "origin": "harness",
       "quote": "build a new application as a monolith initially",
       "checked_at": "2026-12-10"
+    },
+    {
+      "id": "iso-29148",
+      "url": "https://www.iso.org/standard/72089.html",
+      "kind": "doc",
+      "name": "ISO/IEC/IEEE 29148:2018 requirements engineering",
+      "purpose": "Source of the term RTM (section 3.1.24) and of requirement as the top-row term; paywalled, cited by section id only",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "official preview PDF shows 3.1.19 requirement, 3.1.23 requirements traceability, 3.1.24 RTM, 3.2 abbreviation RTM (per peer check; this agent got HTTP 403)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
+      "origin": "harness",
+      "checked": "preview-verified",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "nasa-seh",
+      "url": "https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf",
+      "kind": "doc",
+      "name": "NASA Systems Engineering Handbook SP-2016-6105 Rev 2",
+      "purpose": "Section 4.3 Logical Decomposition: decompose requirements and allocate them to lower levels (PDF read with pdftotext)",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "HTTP 200; section 4.3 text seen by this agent; peer check adds: decomposition by function, time, behavior, data flow, states, modes, system architecture"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
+      "origin": "harness",
+      "checked": "verified",
+      "checked_at": "2026-12-10",
+      "quote": "decompose top-level (or parent) requirements and allocate them down"
+    },
+    {
+      "id": "sei-views-and-beyond",
+      "url": "https://www.sei.cmu.edu/library/documenting-software-architectures-views-and-beyond-second-edition/",
+      "kind": "doc",
+      "name": "SEI Documenting Software Architectures: Views and Beyond, 2nd ed.",
+      "purpose": "Layered style, module viewtype and allocation viewtype names",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "publisher sample PDF: 2.4 Layered Style, module is an implementation unit of software, ch.5 allocation views (per peer check); implementation style 5.5 index only = excerpt; this agent saw only the SEI book page"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
+      "origin": "harness",
+      "checked": "verified",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "sysml-allocate",
+      "url": "https://www.omg.org/spec/SysML/",
+      "kind": "doc",
+      "name": "OMG SysML (allocate relationship)",
+      "purpose": "Standard name for allocating a unit to a lower-level element",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "SysML 1.5 section 15.1 allocation example \"functions to components\" (per peer check, copy; this agent got HTTP 403)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
+      "origin": "harness",
+      "checked": "verified",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "uml-package",
+      "url": "https://www.omg.org/spec/UML/",
+      "kind": "doc",
+      "name": "OMG UML (package)",
+      "purpose": "Standard name for package",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "HTTP 403 on 2026-12-10; text not seen"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
+      "origin": "harness",
+      "checked": "unverified",
+      "checked_at": "2026-12-10"
+    },
+    {
+      "id": "pmbok-wbs",
+      "url": "https://www.pmi.org/pmbok-guide-standards/foundational/pmbok",
+      "kind": "doc",
+      "name": "PMBOK Guide (work breakdown structure)",
+      "purpose": "Work split axis: work package, stage, lane; PMBOK is paywalled, PMI Lexicon excerpt only",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "PMI Lexicon WBS and work package, excerpt only (per peer check; this agent got HTTP 403)"
+      },
+      "added": "2026-12-10",
+      "note": "cited by docs/policies/wbs-first-planning.md term comparison table",
+      "origin": "harness",
+      "checked": "excerpt",
+      "checked_at": "2026-12-10"
     }
   ]
 }

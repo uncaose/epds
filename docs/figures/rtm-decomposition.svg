@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1180" viewBox="0 0 800 1180" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Requirements traceability matrix: six-level decomposition, build order in reverse, WBS as a separate axis">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#222"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#0a5cff"/></marker></defs>
+<rect width="800" height="1180" fill="#fff"/>
+<text x="400" y="38" font-size="24" font-weight="700" text-anchor="middle" fill="#111">Requirements traceability matrix (RTM)</text>
+<text x="400" y="62" font-size="14" text-anchor="middle" fill="#555">Decomposition order down, build order up (test first). Grey text = standard name and source.</text>
+<line x1="40" y1="90" x2="40" y2="800" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
+<text x="22" y="445" font-size="15" fill="#222" transform="rotate(-90 22 445)" text-anchor="middle">decompose (top to bottom)</text>
+<line x1="760" y1="800" x2="760" y2="90" stroke="#0a5cff" stroke-width="3" marker-end="url(#ab)"/>
+<text x="782" y="445" font-size="15" fill="#0a5cff" transform="rotate(90 782 445)" text-anchor="middle">build (bottom to top, test first)</text>
+<rect x="80" y="84" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+<text x="100" y="114" font-size="21" font-weight="700" fill="#111">1. feature</text>
+<text x="270" y="114" font-size="15" fill="#333">one user-visible capability = one matrix row</text>
+<text x="100" y="142" font-size="16" fill="#111">example: F1 show monthly totals</text>
+<text x="100" y="166" font-size="13" fill="#666">standard: requirement (ISO/IEC/IEEE 29148)</text>
+<line x1="400" y1="180" x2="400" y2="204" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="80" y="204" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+<text x="100" y="234" font-size="21" font-weight="700" fill="#111">2. domain</text>
+<text x="270" y="234" font-size="15" fill="#333">one concept the user names</text>
+<text x="100" y="262" font-size="16" fill="#111">example: D1 expenses</text>
+<text x="100" y="286" font-size="13" fill="#666">standard: decomposition criterion (NASA SE Handbook 4.3)</text>
+<line x1="400" y1="300" x2="400" y2="324" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="80" y="324" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+<text x="100" y="354" font-size="21" font-weight="700" fill="#111">3. layer</text>
+<text x="270" y="354" font-size="15" fill="#333">role: screen, logic, data, external</text>
+<text x="100" y="382" font-size="16" fill="#111">example: logic</text>
+<text x="100" y="406" font-size="13" fill="#666">standard: layered style (SEI Views and Beyond)</text>
+<line x1="400" y1="420" x2="400" y2="444" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="80" y="444" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+<text x="100" y="474" font-size="21" font-weight="700" fill="#111">4. allocation</text>
+<text x="270" y="474" font-size="15" fill="#333">where the unit sits: core, module, shared, app</text>
+<text x="100" y="502" font-size="16" fill="#111">example: module</text>
+<text x="100" y="526" font-size="13" fill="#666">standard: allocate / allocated to (NASA 4.3, SEI, SysML)</text>
+<line x1="400" y1="540" x2="400" y2="564" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="80" y="564" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+<text x="100" y="594" font-size="21" font-weight="700" fill="#111">5. package</text>
+<text x="270" y="594" font-size="15" fill="#333">modules shipped and versioned together</text>
+<text x="100" y="622" font-size="16" fill="#111">example: pkg1</text>
+<text x="100" y="646" font-size="13" fill="#666">standard: module / package (SEI module viewtype, UML)</text>
+<line x1="400" y1="660" x2="400" y2="684" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
+<rect x="80" y="684" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
+<text x="100" y="714" font-size="21" font-weight="700" fill="#111">6. function</text>
+<text x="270" y="714" font-size="15" fill="#333">one transformation, y = f(x), one test</text>
+<text x="100" y="742" font-size="16" fill="#111">example: fn1</text>
+<text x="100" y="766" font-size="13" fill="#666">standard: function (NASA SE Handbook 4.3)</text>
+<line x1="400" y1="780" x2="400" y2="824" stroke="#222" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+<text x="415" y="812" font-size="13" fill="#444">unfold into one row per feature x function</text>
+<text x="80" y="842" font-size="17" font-weight="700" fill="#111">The RTM: the whole table (ISO/IEC/IEEE 29148, term RTM)</text>
+<rect x="80" y="852" width="107" height="30" fill="#222"/><text x="133" y="872" font-size="14" fill="#fff" text-anchor="middle">feature</text>
+<rect x="187" y="852" width="107" height="30" fill="#222"/><text x="240" y="872" font-size="14" fill="#fff" text-anchor="middle">domain</text>
+<rect x="293" y="852" width="107" height="30" fill="#222"/><text x="347" y="872" font-size="14" fill="#fff" text-anchor="middle">layer</text>
+<rect x="400" y="852" width="107" height="30" fill="#222"/><text x="453" y="872" font-size="14" fill="#fff" text-anchor="middle">allocation</text>
+<rect x="507" y="852" width="107" height="30" fill="#222"/><text x="560" y="872" font-size="14" fill="#fff" text-anchor="middle">package</text>
+<rect x="613" y="852" width="107" height="30" fill="#222"/><text x="667" y="872" font-size="14" fill="#fff" text-anchor="middle">function</text>
+<rect x="80" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="902" font-size="14" fill="#111" text-anchor="middle">F1</text>
+<rect x="187" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="902" font-size="14" fill="#111" text-anchor="middle">D1</text>
+<rect x="293" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="902" font-size="14" fill="#111" text-anchor="middle">logic</text>
+<rect x="400" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="902" font-size="14" fill="#111" text-anchor="middle">module</text>
+<rect x="507" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="902" font-size="14" fill="#111" text-anchor="middle">pkg1</text>
+<rect x="613" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="902" font-size="14" fill="#111" text-anchor="middle">fn1</text>
+<rect x="80" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="932" font-size="14" fill="#111" text-anchor="middle">F1</text>
+<rect x="187" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="932" font-size="14" fill="#111" text-anchor="middle">D1</text>
+<rect x="293" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="932" font-size="14" fill="#111" text-anchor="middle">logic</text>
+<rect x="400" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="932" font-size="14" fill="#111" text-anchor="middle">shared</text>
+<rect x="507" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="932" font-size="14" fill="#111" text-anchor="middle">pkg2</text>
+<rect x="613" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="932" font-size="14" fill="#111" text-anchor="middle">fn2</text>
+<rect x="80" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="962" font-size="14" fill="#111" text-anchor="middle">F2</text>
+<rect x="187" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="962" font-size="14" fill="#111" text-anchor="middle">D1</text>
+<rect x="293" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="962" font-size="14" fill="#111" text-anchor="middle">screen</text>
+<rect x="400" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="962" font-size="14" fill="#111" text-anchor="middle">app</text>
+<rect x="507" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="962" font-size="14" fill="#111" text-anchor="middle">pkg3</text>
+<rect x="613" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="962" font-size="14" fill="#111" text-anchor="middle">fn3</text>
+<text x="80" y="982" font-size="13" fill="#666">Check: every feature reaches a function; every function serves a feature.</text>
+<rect x="80" y="1006" width="640" height="84" rx="8" fill="#eef4ff" stroke="#0a5cff" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="100" y="1034" font-size="17" font-weight="700" fill="#0a3d99">Separate side axis: WBS (work split)</text>
+<text x="100" y="1060" font-size="15" fill="#111">work package -> stage -> lane</text>
+<text x="100" y="1080" font-size="13" fill="#666">standard: PMBOK work breakdown structure; it assigns work, it does not decompose the product</text>
+</svg>

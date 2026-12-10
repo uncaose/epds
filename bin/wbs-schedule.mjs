@@ -42,10 +42,10 @@ const head = h0?.map((c) => c.toLowerCase());
 if (!head) {
   // Traceability mode: requirement list with `blocks` but no `depends on` -> coverage checks only (no schedule, no cycle check).
   const lw = (t) => t[0].map((c) => c.toLowerCase());
-  const [[th = [], ...tr] = []] = tables(text).filter((t) => { const h = lw(t); return ['id', 'slice_id', 'req'].some((n) => h.includes(n)) && h.includes('blocks'); });
-  if (!th.length) { console.error('wbs-schedule: no WBS table (columns id, depends on) and no traceability table (req or slice_id, blocks) found'); process.exit(2); }
+  const [[th = [], ...tr] = []] = tables(text).filter((t) => { const h = lw(t); return ['id', 'slice_id', 'req', 'feature'].some((n) => h.includes(n)) && ['blocks', 'functions'].some((n) => h.includes(n)); });
+  if (!th.length) { console.error('wbs-schedule: no WBS table (columns id, depends on) and no traceability table (feature, req or slice_id; functions or blocks) found'); process.exit(2); }
   const tc = (...n) => th.findIndex((c) => n.includes(c.toLowerCase()));
-  const [i, b, pl, ow, st] = [tc('id', 'slice_id', 'req'), tc('blocks'), tc('plan', 'plan_stage'), tc('owner', 'lane'), tc('status')];
+  const [i, b, pl, ow, st] = [tc('id', 'slice_id', 'req', 'feature'), tc('blocks', 'functions'), tc('plan', 'plan_stage'), tc('owner', 'lane'), tc('status')];
   console.log('mode: traceability (coverage only; no depends on column, schedule skipped)');
   if (pl < 0) console.log('note: no plan column (plan, plan_stage); gap rows are accepted only with an owner (owner, lane)');
   if (pl < 0 && ow < 0) console.log('note: no owner column either; every gap row will fail');
@@ -67,29 +67,30 @@ if (!head) {
     if (!r[i] || !/^done$/i.test((r[st] ?? '').trim())) continue;
     for (const m of ev.flatMap((x) => [...(r[x] ?? '').matchAll(/\b([0-9a-f]{7,40}):(\S+)/g)])) {
       const [sha, rel] = [m[1], m[2].replace(/[),.;]+$/, '')];
-      if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
-      else if (rel.split(/[\\/]/).includes('..')) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
+      if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`feature ${r[i]}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
+      else if (rel.split(/[\\/]/).includes('..')) errs.push(`feature ${r[i]}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
       else if (!inRepo) { if (!noted) console.log(`note: no git repo at ${dir}; receipts not checked (pass --repo <dir>)`); noted = true; }
-      else if (spawnSync('git', ['-C', dir, 'cat-file', '-e', `${sha}:${rel}`]).status !== 0) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} does not resolve (fix the sha or path, or commit the evidence)`);
+      else if (spawnSync('git', ['-C', dir, 'cat-file', '-e', `${sha}:${rel}`]).status !== 0) errs.push(`feature ${r[i]}: receipt ${sha}:${rel} does not resolve (fix the sha or path, or commit the evidence)`);
     }
   }
   for (const r of tr) {
-    if (blockIds && r[i] && !/^(done|retired)$/i.test((r[st] ?? '').trim()) && real(r[b])) for (const t of r[b].split(SEP).filter(Boolean)) if (!blockIds.has(t)) errs.push(`requirement ${r[i]}: blocks token "${t}" is not a block id in the block list (use listed ids only)`);
+    if (blockIds && r[i] && !/^(done|retired)$/i.test((r[st] ?? '').trim()) && real(r[b])) for (const t of r[b].split(SEP).filter(Boolean)) if (!blockIds.has(t)) errs.push(`feature ${r[i]}: blocks token "${t}" is not a block id in the block list (use listed ids only)`);
   }
   for (const r of tr) {
     if (!r[i]) continue;
     const gap = /^(missing|gap)\b/i.test(r[st] ?? '');
-    if (!gap && !/^retired$/i.test((r[st] ?? '').trim()) && !(real(r[b]) ? r[b] : '').split(SEP).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
+    if (!gap && !/^retired$/i.test((r[st] ?? '').trim()) && !(real(r[b]) ? r[b] : '').split(SEP).some((x) => x && x !== '-')) errs.push(`feature ${r[i]} has no function (fill the blocks or functions cell)`);
     // Any status other than done/retired (including blank or unknown) is unfinished and needs a real plan or owner.
     const unfinished = !/^(done|retired)$/i.test((r[st] ?? '').trim());
-    if (unfinished && !((pl >= 0 && real(r[pl])) || (ow >= 0 && real(r[ow])))) errs.push(`requirement ${r[i]} is ${gap ? 'a gap' : `unfinished (${(r[st] ?? '').trim() || 'no status'})`} with no plan or owner (fill the plan or owner cell)`);
+    if (unfinished && !((pl >= 0 && real(r[pl])) || (ow >= 0 && real(r[ow])))) errs.push(`feature ${r[i]} is ${gap ? 'a gap' : `unfinished (${(r[st] ?? '').trim() || 'no status'})`} with no plan or owner (fill the plan or owner cell)`);
   }
   if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
-  console.log(`coverage: ${tr.filter((r) => r[i]).length} requirements, ok`);
+  console.log(`coverage: ${tr.filter((r) => r[i]).length} features, ok`);
   process.exit(0);
 }
 const col = (n) => head.findIndex((h) => h === n || h.startsWith(`${n} `) || h.startsWith(`${n}(`));
 const [cId, cPar, cKind, cDep, cEst, cAct, cReq, cAxis] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual', 'req', 'axis'].map(col);
+const cAx = cAxis >= 0 ? cAxis : head.findIndex((h) => h === 'allocation' || h === 'placement'); // `allocation` and `placement` are accepted aliases of `axis`
 const num = (v) => (/^\d+(\.\d+)?$/.test((v ?? '').trim()) ? Number(v) : null);
 const est = (v) => { const m = /^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+(?:\.\d+)?))?$/.exec((v ?? '').trim()); return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null; };
 
@@ -128,29 +129,29 @@ const [[rh = [], ...rr] = []] = tables(text).filter((t) => { const h = low(t); r
 const rc = (...n) => rh.findIndex((c) => n.includes(c.toLowerCase()));
 if ((cReq >= 0 || rc('blocks') >= 0) && !isSmall(text)) {
   const errs = [];
-  const reqs = rr.map((r) => r[rc('id', 'slice_id')]).filter(Boolean);
+  const reqs = rr.map((r) => r[rc('id', 'slice_id', 'req', 'feature')]).filter(Boolean);
   const links = new Map(); // leaf id -> requirement ids, from the requirement list `blocks` and the block list `used_by`
   const link = (l, q) => links.set(l, [...(links.get(l) ?? []), q]);
-  for (const r of rr) if (rc('blocks') >= 0) for (const l of ids(r[rc('blocks')])) link(l, r[rc('id', 'slice_id')]);
+  for (const r of rr) if (rc('blocks') >= 0) for (const l of ids(r[rc('blocks')])) link(l, r[rc('id', 'slice_id', 'req', 'feature')]);
   const [[bh = [], ...br] = []] = tables(text).filter((t) => low(t).includes('block') && low(t).includes('used_by'));
   for (const r of br) for (const q of ids(r[bh.findIndex((c) => c.toLowerCase() === 'used_by')])) link(r[bh.findIndex((c) => c.toLowerCase() === 'block')], q);
   const known = new Set([...work.map((r) => r[cId]), ...br.map((r) => r[bh.findIndex((c) => c.toLowerCase() === 'block')])]);
-  for (const l of links.keys()) if (!known.has(l)) errs.push(`block ${l} is not a leaf or block-list row (add the row or fix the id)`);
+  for (const l of links.keys()) if (!known.has(l)) errs.push(`block ${l} is not a function or block-list row (add the row or fix the id)`);
   const byRow = new Map(rows.map((r) => [r[cId], r]));
   const anc = (r, f) => { for (let x = r, n = 0; x && n < 50; x = byRow.get(x[cPar]), n++) if (f(x)) return x; return null; };
   const covered = new Set();
   for (const r of work) {
     const rq = [...(cReq >= 0 ? ids(r[cReq]) : []), ...(links.get(r[cId]) ?? [])]; rq.forEach((q) => covered.add(q));
-    if (!rq.length) errs.push(`leaf ${r[cId]} has no req (add the requirement id it serves, or drop the leaf)`);
-    for (const q of rq) if (reqs.length && !reqs.includes(q)) errs.push(`leaf ${r[cId]}: unknown requirement ${q} (add it to the requirement list)`);
+    if (!rq.length) errs.push(`function ${r[cId]} has no req (add the feature id it serves, or drop the function)`);
+    for (const q of rq) if (reqs.length && !reqs.includes(q)) errs.push(`function ${r[cId]}: unknown feature ${q} (add it to the feature list)`);
   }
   for (const [l, qs] of links) if (!byId.has(l)) qs.forEach((q) => covered.add(q));
-  for (const q of reqs) if (!covered.has(q)) errs.push(`requirement ${q} has no leaf (add a leaf with req ${q})`);
-  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(real(r[rc('plan', 'plan_stage')]) || real(r[rc('owner', 'lane')]))) errs.push(`requirement ${r[rc('id', 'slice_id')]} is a gap with no plan or owner (fill the plan or owner cell)`);
-  const axisOf = (r) => (anc(r, (x) => x[cAxis]) ?? [])[cAxis]?.toLowerCase();
-  if (cAxis >= 0) for (const r of work) if (axisOf(r) === 'shared') for (const d of ids(r[cDep])) if (byId.has(d) && axisOf(byId.get(d)) === 'domain') errs.push(`shared unit ${r[cId]} depends on domain unit ${d} (shared must not use a domain; move the dependency or the unit)`);
+  for (const q of reqs) if (!covered.has(q)) errs.push(`feature ${q} has no function (add a function with req ${q})`);
+  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(real(r[rc('plan', 'plan_stage')]) || real(r[rc('owner', 'lane')]))) errs.push(`feature ${r[rc('id', 'slice_id', 'req', 'feature')]} is a gap with no plan or owner (fill the plan or owner cell)`);
+  const axisOf = (r) => (anc(r, (x) => x[cAx]) ?? [])[cAx]?.toLowerCase();
+  if (cAx >= 0) for (const r of work) if (axisOf(r) === 'shared') for (const d of ids(r[cDep])) if (byId.has(d) && axisOf(byId.get(d)) === 'domain') errs.push(`shared unit ${r[cId]} depends on domain unit ${d} (shared must not use a domain; move the dependency or the unit)`);
   if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
-  console.log(`coverage: ${reqs.length} requirements, ${work.length} leaves, ok`);
+  console.log(`coverage: ${reqs.length} features, ${work.length} functions, ok`);
 }
 const sum = (rs, k) => rs.reduce((s, r) => s + (est(r[cEst]) ?? [0, 0])[k], 0);
 const fin = [0, 1].map((k) => Math.max(cp[k][0], sum(work, k) / lanes) + sum(waits, k));

@@ -14,7 +14,7 @@ The default document for people is `GUIDE.md` with five sections: `## 1. Install
 
 A section that does not apply is exactly `SKIPPED (<reason>)`. A section longer than about one page moves to its own file (`INSTALL.md`, `USE.md`, ...) and `GUIDE.md` links it. The five sections follow the information-for-use life-cycle phases of IEC/IEEE 82079-1 and ISO/IEC/IEEE 26514 for software (latest published edition; see `standards-alignment.md`).
 
-**Block list (non-small work).** For work that is not `Size: small`, the owner-facing document also carries a block list: the leaves and packages used by 2+ requirements (reuse first), each with a plain-language explanation of what it does and which requirements use it, and one diagram showing the blocks and the requirements that reach them.
+**Block list (non-small work).** For work that is not `Size: small`, the owner-facing document also carries a block list: the functions and packages used by 2+ features (reuse first), each with a plain-language explanation of what it does and which requirements use it, and one diagram showing the blocks and the requirements that reach them.
 
 **Standard-format documents** (requirements specification, ISO/IEC/IEEE 29148; test documentation, 29119-3; user information, 26514) are made only when an Intent condition of kind `standard` asks for them with a source (contract, audit, regulator, client). Otherwise none.
 
