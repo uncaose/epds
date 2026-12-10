@@ -84,7 +84,7 @@ Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `doc
 
 | requirement | name | domain | layer | allocation | module | function | status | work_package | stage | worker_branch | done_check | receipt |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| <REQ-001> | <short requirement name> | <domain> | <layer> | <allocation> | <module> | <function id> | <done/retired/missing/other = unfinished> | <optional> | <stage> | <worker branch> | <optional> | <sha:path on done rows> |
+| <REQ-001> | <short requirement name> | <domain> | <layer> | <allocation> | <module> | <function id> | <done/retired/missing/other = unfinished> | <optional> | <stage> | <worker branch> | <optional> | <sha:path on done and retired rows> |
 
 ### 2b. WBS schedule (side axis)
 

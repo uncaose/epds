@@ -49,9 +49,10 @@ const mx = (rows, header = H, ...a) => { const f = path.join(tmp, `m${k++}.csv`)
 const row = (o = {}) => { const d = { requirement: 'REQ-001', name: 'a', domain: 'expense', layer: 'logic', allocation: 'core', module: 'm1', function: 'fn1', status: 'doing', stage: '', worker_branch: 'lane-a', receipt: '' }; return H.split(',').map((c) => (o[c] ?? d[c])).join(','); };
 const fails = (r, ...msgs) => r.status === 1 && msgs.every((m) => r.stderr.includes(m));
 const done = (o = {}) => row({ status: 'done', worker_branch: '', receipt: `${sha}:ev.txt`, ...o });
+const retired = (o = {}) => row({ status: 'retired', worker_branch: '', receipt: `${sha}:ev.txt`, ...o });
 
 // Check 1: every requirement reaches a real function, or is an unfinished/gap row with stage or worker_branch, or is retired.
-r = mx([done(), row({ requirement: 'REQ-002', status: 'missing', function: '', module: '', stage: 's2', worker_branch: '' }), row({ requirement: 'REQ-003', status: 'retired', function: '', module: '', worker_branch: '' }), row({ requirement: 'REQ-004', function: 'fn2', worker_branch: '', stage: 's1' })], H, '--repo', tmp);
+r = mx([done(), row({ requirement: 'REQ-002', status: 'missing', function: '', module: '', stage: 's2', worker_branch: '' }), retired({ requirement: 'REQ-003', function: '', module: '' }), row({ requirement: 'REQ-004', function: 'fn2', worker_branch: '', stage: 's1' })], H, '--repo', tmp);
 ok('check 1 pass: done+receipt, gap with stage, retired without function, unfinished with stage', r.status === 0 && has(r, 'mode: traceability') && has(r, 'coverage: 4 requirements, 2 functions, 4 rows, ok'));
 r = mx([row({ function: '' })]);
 ok('check 1: unfinished row with no function -> exit 1 with fix', fails(r, 'requirement REQ-001 has no function'));
@@ -59,7 +60,7 @@ r = mx([row({ status: 'missing', function: '', module: '', worker_branch: '' })]
 ok('check 1: gap with no stage or worker_branch -> exit 1', fails(r, 'REQ-001 is a gap with no stage or worker_branch'));
 r = mx([row({ worker_branch: '' })]);
 ok('check 1: unfinished (doing) with no stage or worker_branch -> exit 1', fails(r, 'unfinished (doing) with no stage or worker_branch'));
-r = mx([row({ requirement: 'REQ-001', status: 'Retired ', function: '', module: '', worker_branch: '' }), row({ requirement: 'REQ-002', status: ' DONE ', worker_branch: '', receipt: `${sha}:ev.txt` }), row({ requirement: 'REQ-003', status: '', worker_branch: '' }), row({ requirement: 'REQ-004', status: 'weird', worker_branch: '' })], H, '--repo', tmp);
+r = mx([retired({ requirement: 'REQ-001', status: 'Retired ', function: '', module: '' }), row({ requirement: 'REQ-002', status: ' DONE ', worker_branch: '', receipt: `${sha}:ev.txt` }), row({ requirement: 'REQ-003', status: '', worker_branch: '' }), row({ requirement: 'REQ-004', status: 'weird', worker_branch: '' })], H, '--repo', tmp);
 ok('check 1: done/retired pass in any case; blank and unknown status need a plan', fails(r, 'REQ-003', 'REQ-004') && !r.stderr.includes('REQ-001 ') && !r.stderr.includes('REQ-002 '));
 r = mx([row({ function: 'fn1 fn2' })]);
 ok('check 1: two function ids in one row -> exit 1 (one function per row)', fails(r, 'one function id per row'));
@@ -68,6 +69,12 @@ ok('check 1: done row without receipt -> exit 1', fails(r, 'REQ-001 is done with
 r = mx([done({ function: '' })], H, '--repo', tmp);
 ok('check 1: done row with no function -> exit 1', fails(r, 'REQ-001 has no function'));
 // receipts
+r = mx([retired({ receipt: '' })], H, '--repo', tmp);
+ok('retired row without receipt -> exit 1', fails(r, 'REQ-001 function fn1 is retired without a receipt', 'committed decision that retired it'));
+r = mx([retired({ receipt: `${sha}:nope.txt` })], H, '--repo', tmp);
+ok('retired row with unresolvable receipt -> exit 1', fails(r, 'does not resolve'));
+r = mx([retired()], H, '--repo', tmp);
+ok('retired row with valid receipt -> pass', r.status === 0);
 r = mx([done({ receipt: `${sha}:nope.txt` })], H, '--repo', tmp);
 ok('receipt with missing path -> exit 1', fails(r, 'does not resolve'));
 r = mx([done({ receipt: `${sha}:.` })], H, '--repo', tmp);
@@ -119,7 +126,7 @@ r = mx([row(), row({ requirement: 'REQ-002', module: 'm2' })]);
 ok('position: module difference without merge_into reports homes', fails(r, 'has 2 homes'));
 r = mx([row(), row({ requirement: 'REQ-002', domain: 'billing', function: 'fn2', module: 'm2' })]);
 ok('position: another domain via its own function row -> pass', r.status === 0);
-r = mx([row(), row({ requirement: 'REQ-002', status: 'retired', domain: 'billing', worker_branch: '' })]);
+r = mx([row(), retired({ requirement: 'REQ-002', domain: 'billing' })], H, '--repo', tmp);
 ok('position: retired rows are not compared', r.status === 0);
 r = mx([row({ module: '' })]);
 ok('check 2: empty module on a row with a function -> exit 1', fails(r, 'function fn1 (requirement REQ-001) has no module'));
@@ -127,7 +134,7 @@ for (const bad of ['a,b', 'a;b', 'a b', 'src:a', 'src/a']) {
   r = mx([row({ module: `"${bad}"` })]);
   ok(`check 2: module "${bad}" is not a name -> exit 1 with fix`, fails(r, 'not a module name: put locations in another column'));
 }
-r = mx([row(), row({ requirement: 'REQ-002', module: 'm9', status: 'retired', worker_branch: '' })]);
+r = mx([row(), retired({ requirement: 'REQ-002', module: 'm9' })], H, '--repo', tmp);
 ok('check 2: retired rows do not count as a second home', r.status === 0);
 // Level names in value cells.
 for (const c of ['domain', 'layer', 'allocation', 'module']) {

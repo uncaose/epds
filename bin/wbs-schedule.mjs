@@ -90,6 +90,18 @@ function trace() {
       if (LEVELS.includes(v.toLowerCase())) errs.push(`requirement ${q}: ${c} value "${v}" is a level name (use a real ${c} name such as ${EG[c]})`);
       if (c !== 'module' && /[,;]/.test(v)) errs.push(`requirement ${q}: ${c} "${v}" holds more than one value (one value per cell; add one row per value)`);
     }
+    if (st === 'done' || st === 'retired') {
+      // Receipt: `<sha>:<path>` pointing at a file (blob) in the repo. Done: the evidence. Retired: the committed decision that retired the row.
+      const ms = [...r.g('receipt').matchAll(/\b([0-9a-f]{7,40}):(\S+)/gi)];
+      if (!ms.length) errs.push(st === 'done' ? `requirement ${q} is done without a receipt (fill the receipt cell as <sha>:<path>)` : `requirement ${q}${fn ? ` function ${fn}` : ''} is retired without a receipt (point receipt at the committed decision that retired it)`);
+      for (const m of ms) {
+        const [sha, rel] = [m[1], m[2].replace(/[),.;]+$/, '').replace(/^(\.\/)+/, '')];
+        if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`requirement ${q}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
+        else if (rel.split(/[\\/]/).includes('..')) errs.push(`requirement ${q}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
+        else if (!inRepo) { if (!noted) errs.push(`no git repo at ${dir}: receipts cannot be resolved (pass --repo <dir>)`); noted = true; }
+        else if (spawnSync('git', ['-C', dir, 'cat-file', '-t', `${sha}:${rel}`], { encoding: 'utf8' }).stdout.trim() !== 'blob') errs.push(`requirement ${q}: receipt ${sha}:${rel} does not resolve to a file (fix the sha or path, or commit the evidence)`);
+      }
+    }
     if (st === 'retired') continue;
     const fns = ids(fn); const gap = /^(missing|gap)\b/.test(st); const done = st === 'done';
     if (fns.length > 1) errs.push(`requirement ${q}: function cell holds ${fns.length} ids (one function id per row; add one row per function)`);
@@ -109,18 +121,6 @@ function trace() {
       else for (const c of ['domain', 'layer', 'allocation', 'module']) {
         if (c === 'module' && (mi || p.mi)) continue;
         if (r.g(c).toLowerCase() !== p.v[c].toLowerCase() && !p.bad?.has(c)) { (p.bad ??= new Set()).add(c); errs.push(`function ${fns[0]} has two ${c} values ("${p.v[c]}" in requirement ${p.q}, "${r.g(c)}" in requirement ${q}): one function has one position; if the requirement also touches another domain, that part needs its own function row (a gap row with a stage if not built yet)`); }
-      }
-    }
-    if (done) {
-      // Receipt: `<sha>:<path>` pointing at a file (blob) in the repo.
-      const ms = [...r.g('receipt').matchAll(/\b([0-9a-f]{7,40}):(\S+)/gi)];
-      if (!ms.length) errs.push(`requirement ${q} is done without a receipt (fill the receipt cell as <sha>:<path>)`);
-      for (const m of ms) {
-        const [sha, rel] = [m[1], m[2].replace(/[),.;]+$/, '').replace(/^(\.\/)+/, '')];
-        if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`requirement ${q}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
-        else if (rel.split(/[\\/]/).includes('..')) errs.push(`requirement ${q}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
-        else if (!inRepo) { if (!noted) errs.push(`no git repo at ${dir}: receipts cannot be resolved (pass --repo <dir>)`); noted = true; }
-        else if (spawnSync('git', ['-C', dir, 'cat-file', '-t', `${sha}:${rel}`], { encoding: 'utf8' }).stdout.trim() !== 'blob') errs.push(`requirement ${q}: receipt ${sha}:${rel} does not resolve to a file (fix the sha or path, or commit the evidence)`);
       }
     }
   }
