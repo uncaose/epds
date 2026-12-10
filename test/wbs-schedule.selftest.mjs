@@ -90,14 +90,37 @@ r = mx([row(), row({ requirement: 'REQ-002' })]);
 ok('check 2 pass: one function, two requirements, one module', r.status === 0 && has(r, '2 requirements, 1 functions, 2 rows'));
 r = mx([row(), row({ requirement: 'REQ-002', module: 'm2' })]);
 ok('check 2: function in 2 modules -> exit 1 with fix', fails(r, 'function fn1 has 2 homes (m1, m2)', 'import it elsewhere'));
-r = mx([row({ status: 'copies', stage: 'merge-1' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies to merge', stage: 'merge-1' })]);
-ok('check 2: 2 modules with status copies and a stage on every row -> pass', r.status === 0);
-r = mx([row({ status: 'copies', worker_branch: 'lane-b' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies', worker_branch: 'lane-b' })]);
-ok('check 2: 2 modules with status copies and a worker_branch -> pass', r.status === 0);
-r = mx([row({ status: 'copies', stage: 'merge-1' }), row({ requirement: 'REQ-002', module: 'm2' })]);
-ok('check 2: only one of two rows marked copies -> exit 1', fails(r, 'has 2 homes'));
-r = mx([row({ status: 'copies', worker_branch: 'no plan' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies', worker_branch: '' })]);
-ok('check 2: copies without a real stage or worker_branch -> exit 1', fails(r, 'has 2 homes', 'unfinished (copies)'));
+const HM = `${H},merge_into`;
+const mrow = (o = {}) => `${row(o)},${o.merge_into ?? ''}`;
+r = mx([mrow({ module: 'm1', merge_into: 'm1', stage: 'merge-1' }), mrow({ requirement: 'REQ-002', module: 'm2', merge_into: 'm1', worker_branch: 'lane-b' })], HM);
+ok('check 2: 2 modules, same merge_into (one of them), stage or worker_branch on every row -> pass', r.status === 0);
+r = mx([mrow({ status: 'todo', module: 'm1', merge_into: 'M1', stage: 's1' }), mrow({ requirement: 'REQ-002', status: 'doing', module: 'm2', merge_into: 'm1', stage: 's1' })], HM);
+ok('check 2: merge_into compares case-insensitively; rows keep their own status', r.status === 0);
+r = mx([mrow({ module: 'm1', merge_into: 'm1', stage: 's1' }), mrow({ requirement: 'REQ-002', module: 'm2', stage: 's1' })], HM);
+ok('check 2: one row without merge_into -> exit 1', fails(r, 'has 2 homes', 'merge_into'));
+r = mx([mrow({ module: 'm1', merge_into: 'm1', stage: 's1' }), mrow({ requirement: 'REQ-002', module: 'm2', merge_into: 'm2', stage: 's1' })], HM);
+ok('check 2: different merge_into values -> exit 1', fails(r, 'has 2 homes'));
+r = mx([mrow({ module: 'm1', merge_into: 'm3', stage: 's1' }), mrow({ requirement: 'REQ-002', module: 'm2', merge_into: 'm3', stage: 's1' })], HM);
+ok('check 2: merge_into not one of the modules -> exit 1', fails(r, 'has 2 homes'));
+r = mx([mrow({ module: 'm1', merge_into: 'm1', stage: 's1' }), mrow({ requirement: 'REQ-002', module: 'm2', merge_into: 'm1', worker_branch: 'no plan' })], HM);
+ok('check 2: merge_into without a real stage or worker_branch on a row -> exit 1', fails(r, 'has 2 homes', 'unfinished'));
+r = mx([row({ status: 'copies', stage: 'merge-1' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies', stage: 'merge-1' })]);
+ok('check 2: status copies is no longer special -> exit 1', fails(r, 'has 2 homes'));
+// One position per function.
+r = mx([row(), row({ requirement: 'REQ-002' })]);
+ok('position pass: same function, same position on two rows', r.status === 0);
+r = mx([row(), row({ requirement: 'REQ-002', domain: 'EXPENSE', layer: 'Logic' })]);
+ok('position: compare is case-insensitive', r.status === 0);
+for (const [c, v] of [['domain', 'billing'], ['layer', 'data'], ['allocation', 'app']]) {
+  r = mx([row(), row({ requirement: 'REQ-002', [c]: v })]);
+  ok(`position: function with two ${c} values -> exit 1 naming the column and values`, fails(r, `function fn1 has two ${c} values`, `"${v}"`, 'one function has one position', 'its own function row'));
+}
+r = mx([row(), row({ requirement: 'REQ-002', module: 'm2' })]);
+ok('position: module difference without merge_into reports homes', fails(r, 'has 2 homes'));
+r = mx([row(), row({ requirement: 'REQ-002', domain: 'billing', function: 'fn2', module: 'm2' })]);
+ok('position: another domain via its own function row -> pass', r.status === 0);
+r = mx([row(), row({ requirement: 'REQ-002', status: 'retired', domain: 'billing', worker_branch: '' })]);
+ok('position: retired rows are not compared', r.status === 0);
 r = mx([row({ module: '' })]);
 ok('check 2: empty module on a row with a function -> exit 1', fails(r, 'function fn1 (requirement REQ-001) has no module'));
 for (const bad of ['a,b', 'a;b', 'a b', 'src:a', 'src/a']) {

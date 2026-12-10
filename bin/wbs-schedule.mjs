@@ -64,7 +64,7 @@ function trace() {
   const h = th.map((c) => c.toLowerCase());
   renameErrs.push(...renames(h)); flushRenames();
   if (mxs.length > 1) failWith([`${mxs.length} matrix tables in one file: one matrix per file (merge the rows into one table)`]);
-  const ix = Object.fromEntries(['requirement', 'name', 'domain', 'layer', 'allocation', 'module', 'function', 'status', 'stage', 'worker_branch', 'receipt'].map((c) => [c, h.indexOf(c)]));
+  const ix = Object.fromEntries(['requirement', 'name', 'domain', 'layer', 'allocation', 'module', 'function', 'status', 'stage', 'worker_branch', 'receipt', 'merge_into'].map((c) => [c, h.indexOf(c)]));
   const miss = ['name', 'domain', 'layer', 'allocation', 'module', 'status'].filter((c) => ix[c] < 0).map((c) => `\`${c}\``);
   if (miss.length) failWith([`matrix is missing the ${miss.join(' and ')} column (add it: name = short requirement name, domain/layer/allocation/module = one value each, status = done, retired, missing, or anything else for unfinished)`]);
   console.log(`mode: traceability (matrix row checks ${head ? 'first, then the schedule' : 'only; no depends on column, schedule skipped'})`);
@@ -76,7 +76,7 @@ function trace() {
   if (!data.length) errs.push('matrix has no rows (add one row per requirement x function path)');
   const dir = repo ?? nodePath.dirname(nodePath.resolve(file));
   const inRepo = spawnSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { encoding: 'utf8' }).status === 0;
-  const names = new Map(); const homes = new Map(); let noted = false;
+  const names = new Map(); const homes = new Map(); const pos = new Map(); let noted = false;
   for (const r of data) {
     const q = r.g('requirement'); const st = r.g('status').toLowerCase(); const fn = r.g('function');
     if (!q) { errs.push(`row ${r.n} has no requirement id (fill the requirement cell with REQ-nnn)`); continue; }
@@ -100,7 +100,16 @@ function trace() {
       const mod = r.g('module');
       if (!mod) errs.push(`function ${fns[0]} (requirement ${q}) has no module (fill the module cell: its one home)`);
       else if (/[,;\s:/]/.test(mod)) errs.push(`requirement ${q}: module "${mod}" is not a module name: put locations in another column`);
-      else homes.set(fns[0].toLowerCase(), [...(homes.get(fns[0].toLowerCase()) ?? []), { mod, copies: /^copies/.test(st) && !!(r.g('stage') || r.g('worker_branch')) }]);
+      else homes.set(fns[0].toLowerCase(), [...(homes.get(fns[0].toLowerCase()) ?? []), { mod, mi: r.g('merge_into').toLowerCase(), plan: !!(r.g('stage') || r.g('worker_branch')) }]);
+    }
+    if (fns.length) {
+      // One position per function: same domain, layer, allocation, module on every row (module may differ on merge_into rows).
+      const k = fns[0].toLowerCase(); const mi = r.g('merge_into'); const p = pos.get(k);
+      if (!p) pos.set(k, { q, mi, v: Object.fromEntries(['domain', 'layer', 'allocation', 'module'].map((c) => [c, r.g(c)])) });
+      else for (const c of ['domain', 'layer', 'allocation', 'module']) {
+        if (c === 'module' && (mi || p.mi)) continue;
+        if (r.g(c).toLowerCase() !== p.v[c].toLowerCase() && !p.bad?.has(c)) { (p.bad ??= new Set()).add(c); errs.push(`function ${fns[0]} has two ${c} values ("${p.v[c]}" in requirement ${p.q}, "${r.g(c)}" in requirement ${q}): one function has one position; if the requirement also touches another domain, that part needs its own function row (a gap row with a stage if not built yet)`); }
+      }
     }
     if (done) {
       // Receipt: `<sha>:<path>` pointing at a file (blob) in the repo.
@@ -117,7 +126,11 @@ function trace() {
   }
   for (const [f, hs] of homes) {
     const mods = [...new Set(hs.map((x) => x.mod))];
-    if (mods.length > 1 && !hs.every((x) => x.copies)) errs.push(`function ${f} has ${mods.length} homes (${mods.join(', ')}): pick one module and import it elsewhere; or mark every row status copies with a stage or worker_branch (the merge plan)`);
+    if (mods.length > 1) {
+      const mi = new Set(hs.map((x) => x.mi));
+      const ok = mi.size === 1 && mi.has(hs[0].mi) && hs[0].mi && mods.some((m) => m.toLowerCase() === hs[0].mi) && hs.every((x) => x.plan);
+      if (!ok) errs.push(`function ${f} has ${mods.length} homes (${mods.join(', ')}): pick one module and import it elsewhere; or fill the merge_into cell of every row with the chosen home (one of those modules) and give every row a stage or worker_branch`);
+    }
   }
   if (errs.length) failWith(errs);
   console.log(`coverage: ${names.size} requirements, ${homes.size} functions, ${data.length} rows, ok`);
