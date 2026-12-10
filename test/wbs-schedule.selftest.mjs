@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test/wbs-schedule.selftest.mjs — bin/wbs-schedule.mjs: chain, parallel lanes, cycle, unknown id, wait row, missing estimate.
+// test/wbs-schedule.selftest.mjs — bin/wbs-schedule.mjs: schedule (chain, lanes, cycle, wait row) and the single requirements matrix (checks 1-6: coverage, one home, placeholders, shape, old names, WBS mode).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,121 +23,168 @@ ok('missing estimate counted', r.status === 0 && has(r, 'missing estimate: 1'));
 ok('bad lanes -> exit 2', run('chain', '--lanes', '0').status === 2);
 r = run('cov-pass');
 ok('coverage pass: every req reaches a leaf, every leaf has a req', r.status === 0 && has(r, 'coverage: 2 requirements, 2 functions, ok'));
-for (const [n, msg] of [['noleaf', 'requirement REQ-2 has no function'], ['noreq', 'function 1.2 has no req'], ['gap', 'gap with no stage or worker_branch'], ['shared', 'shared unit 1.1 depends on domain unit 1.2']]) {
+for (const [n, msg] of [['noleaf', 'requirement REQ-002 has no function'], ['noreq', 'function 1.2 has no req'], ['gap', 'gap with no stage or worker_branch'], ['shared', 'shared unit 1.1 depends on domain unit 1.2']]) {
   r = run(`cov-${n}`);
   ok(`coverage ${n} -> exit 1 with fix`, r.status === 1 && r.stderr.includes(msg));
 }
 for (const n of ['cov-alias', 'cov-aliasgap']) {
   r = run(n);
-  ok(`old names in WBS-mode list (${n}) -> exit 2 with every rename`, r.status === 2 && ['slice_id` is now `id', 'blocks` is now `functions', 'plan_stage` is now `stage', 'lane` is now `worker_branch'].every((m) => r.stderr.includes(`column \`${m}\``)));
+  ok(`old names in WBS-mode list (${n}) -> exit 2 with every rename`, r.status === 2 && ['slice_id` is now `requirement', 'blocks` is now `function', 'plan_stage` is now `stage', 'lane` is now `worker_branch'].every((m) => r.stderr.includes(`column \`${m}\``)));
 }
 r = run('cov-cycle');
 ok('coverage cycle -> exit 1', r.status === 1 && r.stderr.includes('cycle'));
 ok('no req column: coverage skipped, chain unchanged', !has(run('chain'), 'coverage'));
-const noRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-norepo-')); // done fixtures carry a receipt-shaped value; no repo -> format only
-const csv = (n, ...a) => spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), path.join(root, 'test', 'fixtures', `wbs-trace-${n}.csv`), '--repo', noRepo, ...a], { encoding: 'utf8' });
-r = csv('a-pass');
-ok('csv header A: quoted commas parse, traceability mode, gap with plan passes', r.status === 0 && has(r, 'mode: traceability') && has(r, 'coverage: 3 requirements, ok'));
-r = csv('a-gap');
-ok('csv header A: MISSING without plan or owner -> exit 1', r.status === 1 && r.stderr.includes('requirement S3 is a gap'));
-r = csv('a-noleaf');
-ok('csv header A: requirement without blocks -> exit 1', r.status === 1 && r.stderr.includes('requirement S3 has no function'));
-r = csv('b');
-ok('csv header B (work_package, stage): coverage runs, not "no WBS table"', r.status === 1 && !r.stderr.includes('no WBS table') && r.stderr.includes('requirement R-2 is a gap'));
-for (const [n, msg] of [['ph-gap', 'requirement S2 is a gap'], ['ph-proposed', 'requirement S2 has no function'], ['ph-tbd', 'requirement S2 has no function']]) {
-  r = csv(n);
-  ok(`placeholder ${n} -> exit 1`, r.status === 1 && r.stderr.includes(msg));
-}
-r = csv('ph-plan');
-ok('placeholder plan/owner cells (proposed, ?, n/a, unadopted) count as empty', r.status === 1 && r.stderr.includes('requirement S2 is a gap') && r.stderr.includes('requirement S3 is a gap'));
-r = run('cov-ph');
-ok('WBS mode: "no plan" plan and "-" owner count as empty', r.status === 1 && r.stderr.includes('requirement REQ-2 is a gap'));
-for (const n of ['st-partial', 'st-block']) { r = csv(n); ok(`unfinished status ${n} with no plan or owner -> exit 1`, r.status === 1 && r.stderr.includes('requirement S2 ')); }
-r = csv('st-mix');
-ok('done/retired (any case, padded) pass; unknown and blank status need a plan', r.status === 1 && !r.stderr.includes('S1 ') && !r.stderr.includes('S2 ') && r.stderr.includes('S3 ') && r.stderr.includes('S4 '));
-r = csv('retired');
-ok('retired row with empty blocks is skipped by the no-leaf check', r.status === 0 && has(r, 'coverage: 2 requirements, ok'));
-// Receipts and block ids: temp git repo, tables written per case.
+
+// ---- Traceability mode: one canonical matrix, temp git repo for receipts.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-rcpt-'));
 const git = (...a) => spawnSync('git', ['-C', tmp, ...a], { encoding: 'utf8' });
 git('init', '-q'); fs.writeFileSync(path.join(tmp, 'ev.txt'), 'x\n'); git('add', 'ev.txt');
 git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'ev');
 const sha = git('rev-parse', 'HEAD').stdout.trim();
-const tbl = (rows, name = 't.csv') => { const f = path.join(tmp, name); fs.writeFileSync(f, `id,name,functions,stage,worker_branch,status,receipt\n${rows.join('\n')}\n`); return f; };
-const wbs = (f, ...a) => spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), f, ...a], { encoding: 'utf8' });
-r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:ev.txt`]));
-ok('receipt <sha>:<path> resolves (pass)', r.status === 0);
-r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:ev.txt`, 'S2,b,B02,,lane-a,done,C2']));
-ok('done row without a <sha>:<path> receipt -> exit 1', r.status === 1 && r.stderr.includes('requirement S2 is done without a receipt') && !r.stderr.includes('S1'));
-r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:nope.txt`]));
-ok('receipt with missing path -> exit 1', r.status === 1 && r.stderr.includes('S1') && r.stderr.includes('does not resolve'));
-r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:/etc/passwd`]));
-ok('receipt with absolute path -> exit 1', r.status === 1 && r.stderr.includes('absolute'));
-r = wbs(tbl([`S1,a,B01,,lane-a,done,${sha}:../ev.txt`]));
-ok('receipt with .. segment -> exit 1', r.status === 1 && r.stderr.includes('..'));
-const noGit = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-nogit-')); fs.writeFileSync(path.join(noGit, 't.csv'), `id,name,functions,stage,worker_branch,status,receipt\nS1,a,B01,,lane-a,done,${sha}:ev.txt\n`);
-r = wbs(path.join(noGit, 't.csv'), '--repo', noGit);
-ok('no git repo -> note, skip, exit 0', r.status === 0 && has(r, 'note: no git repo'));
-fs.writeFileSync(path.join(tmp, 'fns.csv'), 'function,name,module,used_by\nB01,a,core-store,S1\nB02,b,core-store,S2\n');
-const bl = ['--functions', path.join(tmp, 'fns.csv')];
-r = wbs(tbl(['S1,a,"B01, B02",,lane-a,doing,C1']), ...bl);
-ok('function ids all in the function list -> pass', r.status === 0);
-r = wbs(tbl(['S1,a,B01;B02,,lane-a,doing,C1']), ...bl);
-ok('semicolon-separated function ids both listed -> pass', r.status === 0);
-r = wbs(tbl(['S1,a,B01 B09,,lane-a,doing,C1']), ...bl);
-ok('unknown function id -> exit 1', r.status === 1 && r.stderr.includes('B09'));
-r = wbs(tbl(['S1,a,see the nav notes,,lane-a,doing,C1']), ...bl);
-ok('free-text functions -> exit 1', r.status === 1 && r.stderr.includes('not a function id'));
-r = wbs(tbl(['S1,a,anything goes,,lane-a,doing,C1']));
-ok('no function list -> functions not checked', r.status === 0);
-r = wbs(tbl([`S1,a,B09,,lane-a,done,${sha}:ev.txt`]), ...bl);
-ok('finished row functions not checked against the list', r.status === 0);
-const fnl = (rows) => { const f = path.join(tmp, 'fl.csv'); fs.writeFileSync(f, `function,name,module,used_by,status,stage,worker_branch\n${rows.join('\n')}\n`); return ['--functions', f]; };
-const one = tbl(['S1,a,B01,,lane-a,doing,C1']);
-r = wbs(one, ...fnl(['B01,a,core-store,S1,,,']));
-ok('function with one home -> pass', r.status === 0);
-r = wbs(one, ...fnl(['B01,a,"core-store, app-ui",S1,,,']));
-ok('function with 2 homes -> exit 1 with fix', r.status === 1 && r.stderr.includes('function B01 has 2 homes') && r.stderr.includes('others import it'));
-r = wbs(one, ...fnl(['B01,a,"core-store, app-ui",S1,copies,merge-s2,']));
-ok('2 homes with status copies and a stage -> pass', r.status === 0);
-r = wbs(one, ...fnl(['B01,a,"core-store, app-ui",S1,copies,,lane-b']));
-ok('2 homes with status copies and a worker_branch -> pass', r.status === 0);
-r = wbs(one, ...fnl(['B01,a,"core-store, app-ui",S1,copies,no plan,']));
-ok('status copies without a real stage or worker_branch -> exit 1', r.status === 1 && r.stderr.includes('function B01 has status copies with no stage or worker_branch'));
-r = wbs(one, ...fnl(['B01,a,core-store,S1,copies,,']));
-ok('status copies with a single module and no plan -> exit 1', r.status === 1 && r.stderr.includes('status copies'));
-fs.writeFileSync(path.join(tmp, 'fl2.csv'), 'function,used_by\nB01,S1\n');
-r = wbs(one, '--functions', path.join(tmp, 'fl2.csv'));
-ok('function list missing name and module -> exit 1', r.status === 1 && r.stderr.includes('`name` and `module`'));
-fs.writeFileSync(path.join(tmp, 'nn.csv'), 'id,functions,stage,worker_branch,status\nS1,B01,,lane-a,doing\n');
-r = wbs(path.join(tmp, 'nn.csv'));
-ok('matrix without `name` -> exit 1 with fix', r.status === 1 && r.stderr.includes('missing the `name` column'));
-fs.writeFileSync(path.join(tmp, 'nst.csv'), 'id,name,functions,status\nS1,a,B01,missing\n');
-r = wbs(path.join(tmp, 'nst.csv'));
-ok('no stage and no worker_branch column: notes printed, gap row fails', r.status === 1 && has(r, 'note: no stage column') && has(r, 'every unfinished row will fail'));
-fs.writeFileSync(path.join(tmp, 'ns.csv'), 'id,name,functions,stage,worker_branch\nS1,a,B01,,lane-a\n');
-r = wbs(path.join(tmp, 'ns.csv'));
-ok('matrix without `status` -> exit 1 with fix', r.status === 1 && r.stderr.includes('missing the `status` column'));
-fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(noGit, { recursive: true, force: true });
-r = csv('oldnames', '--functions', path.join(root, 'test', 'fixtures', 'wbs-trace-oldnames-fn.csv'));
-ok('five old names + block in a function list: every "X is now Y" line, exit 2', r.status === 2 && ['slice_id` is now `id', 'blocks` is now `functions', 'wp` is now `work_package', 'plan_stage` is now `stage', 'lane` is now `worker_branch', 'block` is now `function'].every((m) => r.stderr.includes(`column \`${m}\``)) && r.stderr.trim().split('\n').length === 6);
-r = csv('extra', '--functions', path.join(root, 'test', 'fixtures', 'wbs-trace-extra-fn.csv'));
-ok('extra columns (pieces, kind, input -> output / errors, tests_layer_methods) pass with no extra output', r.status === 0 && r.stderr === '' && r.stdout.trim().split('\n').length === 2);
-const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-alloc-'));
-for (const col of ['allocation']) {
-  const f = path.join(tmp2, `${col}.md`);
-  fs.writeFileSync(f, `| id | name | status | stage | worker_branch |\n|---|---|---|---|---|\n| REQ-1 | a | ok | | |\n| REQ-2 | b | ok | | |\n\n| id | parent | kind | ${col} | depends on | estimate (P50/P90 min) | req |\n|---|---|---|---|---|---|---|\n| 1 | | root | | - | | |\n| 1.1 | 1 | code | shared | 1.2 | 10/20 | REQ-1 |\n| 1.2 | 1 | code | domain | - | 10/20 | REQ-2 |\n`);
-  r = spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), f], { encoding: 'utf8' });
-  ok(`column \`${col}\` works as the allocation column (shared must not depend on domain)`, r.status === 1 && r.stderr.includes('shared unit 1.1'));
+const H = 'requirement,name,domain,layer,allocation,module,function,status,stage,worker_branch,receipt';
+let k = 0;
+const bin = path.join(root, 'bin', 'wbs-schedule.mjs');
+const wbs = (f, ...a) => spawnSync('node', [bin, f, ...a], { encoding: 'utf8' });
+const mx = (rows, header = H, ...a) => { const f = path.join(tmp, `m${k++}.csv`); fs.writeFileSync(f, `${header}\n${rows.join('\n')}${rows.length ? '\n' : ''}`); return wbs(f, ...a); };
+const row = (o = {}) => { const d = { requirement: 'REQ-001', name: 'a', domain: 'expense', layer: 'logic', allocation: 'core', module: 'm1', function: 'fn1', status: 'doing', stage: '', worker_branch: 'lane-a', receipt: '' }; return H.split(',').map((c) => (o[c] ?? d[c])).join(','); };
+const fails = (r, ...msgs) => r.status === 1 && msgs.every((m) => r.stderr.includes(m));
+const done = (o = {}) => row({ status: 'done', worker_branch: '', receipt: `${sha}:ev.txt`, ...o });
+
+// Check 1: every requirement reaches a real function, or is an unfinished/gap row with stage or worker_branch, or is retired.
+r = mx([done(), row({ requirement: 'REQ-002', status: 'missing', function: '', module: '', stage: 's2', worker_branch: '' }), row({ requirement: 'REQ-003', status: 'retired', function: '', module: '', worker_branch: '' }), row({ requirement: 'REQ-004', function: 'fn2', worker_branch: '', stage: 's1' })], H, '--repo', tmp);
+ok('check 1 pass: done+receipt, gap with stage, retired without function, unfinished with stage', r.status === 0 && has(r, 'mode: traceability') && has(r, 'coverage: 4 requirements, 2 functions, 4 rows, ok'));
+r = mx([row({ function: '' })]);
+ok('check 1: unfinished row with no function -> exit 1 with fix', fails(r, 'requirement REQ-001 has no function'));
+r = mx([row({ status: 'missing', function: '', module: '', worker_branch: '' })]);
+ok('check 1: gap with no stage or worker_branch -> exit 1', fails(r, 'REQ-001 is a gap with no stage or worker_branch'));
+r = mx([row({ worker_branch: '' })]);
+ok('check 1: unfinished (doing) with no stage or worker_branch -> exit 1', fails(r, 'unfinished (doing) with no stage or worker_branch'));
+r = mx([row({ requirement: 'REQ-001', status: 'Retired ', function: '', module: '', worker_branch: '' }), row({ requirement: 'REQ-002', status: ' DONE ', worker_branch: '', receipt: `${sha}:ev.txt` }), row({ requirement: 'REQ-003', status: '', worker_branch: '' }), row({ requirement: 'REQ-004', status: 'weird', worker_branch: '' })], H, '--repo', tmp);
+ok('check 1: done/retired pass in any case; blank and unknown status need a plan', fails(r, 'REQ-003', 'REQ-004') && !r.stderr.includes('REQ-001 ') && !r.stderr.includes('REQ-002 '));
+r = mx([row({ function: 'fn1 fn2' })]);
+ok('check 1: two function ids in one row -> exit 1 (one function per row)', fails(r, 'one function id per row'));
+r = mx([done({ receipt: '' })], H, '--repo', tmp);
+ok('check 1: done row without receipt -> exit 1', fails(r, 'REQ-001 is done without a receipt'));
+r = mx([done({ function: '' })], H, '--repo', tmp);
+ok('check 1: done row with no function -> exit 1', fails(r, 'REQ-001 has no function'));
+// receipts
+r = mx([done({ receipt: `${sha}:nope.txt` })], H, '--repo', tmp);
+ok('receipt with missing path -> exit 1', fails(r, 'does not resolve'));
+r = mx([done({ receipt: `${sha}:.` })], H, '--repo', tmp);
+ok('receipt to the tree <sha>:. -> exit 1 (must be a blob)', fails(r, 'does not resolve to a file'));
+r = mx([done({ receipt: `${sha}:/etc/passwd` })], H, '--repo', tmp);
+ok('receipt with absolute path -> exit 1', fails(r, 'absolute'));
+r = mx([done({ receipt: `${sha}:../ev.txt` })], H, '--repo', tmp);
+ok('receipt with .. segment -> exit 1', fails(r, '..'));
+const noGit = fs.mkdtempSync(path.join(os.tmpdir(), 'wbs-nogit-'));
+fs.writeFileSync(path.join(noGit, 't.csv'), `${H}\n${done()}\n`);
+r = wbs(path.join(noGit, 't.csv'));
+ok('receipt outside a git repo -> exit 1 (cannot resolve; pass --repo)', fails(r, 'no git repo', '--repo'));
+r = wbs(path.join(noGit, 't.csv'), '--repo', tmp);
+ok('--repo points at the repo -> receipt resolves, pass', r.status === 0);
+r = mx([done({ receipt: 'abcdef1:ev.txt' })], H, '--repo', tmp);
+ok('fake sha -> exit 1', fails(r, 'does not resolve'));
+
+// Check 2: one home per function.
+r = mx([row(), row({ requirement: 'REQ-002' })]);
+ok('check 2 pass: one function, two requirements, one module', r.status === 0 && has(r, '2 requirements, 1 functions, 2 rows'));
+r = mx([row(), row({ requirement: 'REQ-002', module: 'm2' })]);
+ok('check 2: function in 2 modules -> exit 1 with fix', fails(r, 'function fn1 has 2 homes (m1, m2)', 'import it elsewhere'));
+r = mx([row({ status: 'copies', stage: 'merge-1' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies to merge', stage: 'merge-1' })]);
+ok('check 2: 2 modules with status copies and a stage on every row -> pass', r.status === 0);
+r = mx([row({ status: 'copies', worker_branch: 'lane-b' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies', worker_branch: 'lane-b' })]);
+ok('check 2: 2 modules with status copies and a worker_branch -> pass', r.status === 0);
+r = mx([row({ status: 'copies', stage: 'merge-1' }), row({ requirement: 'REQ-002', module: 'm2' })]);
+ok('check 2: only one of two rows marked copies -> exit 1', fails(r, 'has 2 homes'));
+r = mx([row({ status: 'copies', worker_branch: 'no plan' }), row({ requirement: 'REQ-002', module: 'm2', status: 'copies', worker_branch: '' })]);
+ok('check 2: copies without a real stage or worker_branch -> exit 1', fails(r, 'has 2 homes', 'unfinished (copies)'));
+r = mx([row({ module: '' })]);
+ok('check 2: empty module on a row with a function -> exit 1', fails(r, 'function fn1 (requirement REQ-001) has no module'));
+for (const bad of ['a,b', 'a;b', 'a b', 'src:a', 'src/a']) {
+  r = mx([row({ module: `"${bad}"` })]);
+  ok(`check 2: module "${bad}" is not a name -> exit 1 with fix`, fails(r, 'not a module name: put locations in another column'));
 }
-fs.writeFileSync(path.join(tmp2, 'pl.md'), fs.readFileSync(path.join(tmp2, 'allocation.md'), 'utf8').replace('allocation', ['place', 'ment'].join('')));
-r = spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), path.join(tmp2, 'pl.md')], { encoding: 'utf8' });
-ok('old allocation column name -> exit 2 with rename', r.status === 2 && r.stderr.includes('is now `allocation`'));
-fs.writeFileSync(path.join(tmp2, 'f.csv'), 'id,name,functions,stage,worker_branch,status\nF1,a,fn1;fn2,,lane-a,doing\nF2,b,,,lane-a,doing\n');
-r = spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), path.join(tmp2, 'f.csv')], { encoding: 'utf8' });
-ok('canonical columns; message says function', r.status === 1 && r.stderr.includes('requirement F2 has no function') && !r.stderr.includes('F1'));
-fs.writeFileSync(path.join(tmp2, 'r.csv'), 'id,name,domain,module,functions,stage,worker_branch,status\nR1,a,d,m,fn1;fn2,,lane-a,doing\nR2,b,d,m,,,lane-a,doing\n');
-r = spawnSync('node', [path.join(root, 'bin', 'wbs-schedule.mjs'), path.join(tmp2, 'r.csv')], { encoding: 'utf8' });
-ok('level columns (domain, module) accepted; message says requirement and function', r.status === 1 && r.stderr.includes('requirement R2 has no function') && !r.stderr.includes('R1'));
-fs.rmSync(tmp2, { recursive: true, force: true }); fs.rmSync(noRepo, { recursive: true, force: true });
+r = mx([row(), row({ requirement: 'REQ-002', module: 'm9', status: 'retired', worker_branch: '' })]);
+ok('check 2: retired rows do not count as a second home', r.status === 0);
+// Level names in value cells.
+for (const c of ['domain', 'layer', 'allocation', 'module']) {
+  r = mx([row({ [c]: 'Layer' })]);
+  ok(`level name as a ${c} value (exact, any case) -> exit 1`, fails(r, 'is a level name'));
+}
+r = mx([row({ allocation: 'optional-module' })]);
+ok('qualified value optional-module is fine', r.status === 0);
+r = mx([row({ domain: '"expense, report"' })]);
+ok('two domain values in one cell -> exit 1', fails(r, 'more than one value'));
+
+// Check 3: placeholders are empty.
+for (const ph of ['<stage>', '-', '—', '–', 'TBD', 'n/a', '?', 'x (proposed)', 'unadopted', 'no plan', 'none']) {
+  r = mx([row({ worker_branch: '', stage: ph })]);
+  ok(`check 3: stage "${ph}" counts as empty -> unfinished row fails`, fails(r, 'no stage or worker_branch'));
+}
+r = mx([row({ function: '—' })]);
+ok('check 3: dash function cell counts as empty -> no function', fails(r, 'has no function'));
+r = mx([row({ module: '<module>' })]);
+ok('check 3: <placeholder> module counts as empty -> no module', fails(r, 'has no module'));
+
+// Check 4: shape.
+r = mx([]);
+ok('check 4: header-only table -> exit 1 "no rows"', fails(r, 'matrix has no rows'));
+r = mx([row({ requirement: '' })]);
+ok('check 4: blank requirement -> exit 1', fails(r, 'row 1 has no requirement id'));
+r = mx([row({ requirement: 'S1' })]);
+ok('check 4: requirement S1 -> exit 1 with the REQ-nnn fix', fails(r, 'requirement "S1" is not REQ-nnn', 'REQ-001'));
+r = mx([row({ requirement: 'REQ-12' })]);
+ok('check 4: REQ-12 (2 digits) -> exit 1', fails(r, 'not REQ-nnn'));
+r = mx([row({ requirement: 'req-001' }), row({ requirement: 'REQ-1234' })]);
+ok('check 4: req-001 (any case) and REQ-1234 pass', r.status === 0);
+r = mx([row(), row({ name: 'b', function: 'fn2' })]);
+ok('check 4: one requirement with two names -> exit 1', fails(r, 'requirement REQ-001 has two names'));
+r = mx([row({ name: '' })]);
+ok('check 4: empty name -> exit 1', fails(r, 'has no name'));
+r = mx([row()], 'requirement,name,function,status,stage,worker_branch');
+ok('check 4: missing level columns -> exit 1 naming them', fails(r, 'missing the `domain` and `layer` and `allocation` and `module` column'));
+r = mx([row({ requirement: 'req-001', function: 'fn1' }), row({ requirement: 'REQ-002', name: 'a' })], `${H},pieces,kind,note`);
+ok('extra columns pass', r.status === 0 && r.stderr === '');
+r = mx([`REQ-001,a,expense,logic,core,m1,fn1,doing,,lane-a,,"view, store",screen,"rows -> sum"`], `${H},pieces,kind,note`);
+ok('extra columns pass silently: stdout is the mode and coverage lines only', r.status === 0 && r.stderr === '' && r.stdout.trim().split('\n').length === 2);
+
+// Check 5: old names -> one rename map, exit 2.
+r = mx(['S1,Show totals,B01,WP1,,lane-a,doing'], 'slice_id,name,blocks,wp,plan_stage,lane,status');
+ok('check 5: old OS-style header prints every rename line, exit 2', r.status === 2 && ['slice_id` is now `requirement', 'blocks` is now `function', 'wp` is now `work_package', 'plan_stage` is now `stage', 'lane` is now `worker_branch'].every((m) => r.stderr.includes(`column \`${m}\``)) && r.stderr.trim().split('\n').length === 5);
+r = mx(['x'], 'id,feature,functions,plan,evidence,placement,status');
+ok('check 5: id/feature/functions/plan/evidence/placement all renamed', r.status === 2 && ['id` is now `requirement', 'feature` is now `requirement', 'functions` is now `function', 'plan` is now `stage', 'evidence` is now `receipt', 'placement` is now `allocation'].every((m) => r.stderr.includes(`column \`${m}\``)));
+r = mx([row()], `${H},owner,priority`);
+ok('check 5: owner is an attribute column, not an old name -> pass', r.status === 0 && r.stderr === '');
+r = mx([row()], `${H},wp`);
+ok('check 5: canonical matrix plus old name wp -> rename, exit 2', r.status === 2 && r.stderr.includes('`wp` is now `work_package`'));
+for (const flag of ['--functions', '--blocks']) {
+  r = mx([row()], H, flag, 'x.csv');
+  ok(`check 5: ${flag} -> usage error naming the merged matrix, exit 2`, r.status === 2 && r.stderr.includes('the function list is merged into the matrix (one row per function)'));
+}
+
+// Check 6: WBS mode.
+const WBSF = (n) => path.join(root, 'test', 'fixtures', `wbs-${n}.md`);
+const mod = (f, a, b) => { const p = path.join(tmp, `w${k++}.md`); fs.writeFileSync(p, fs.readFileSync(f, 'utf8').replace(a, b)); return wbs(p); };
+r = wbs(WBSF('cov-pass'));
+ok('check 6: allocation column; shared with no domain dependency passes', r.status === 0);
+r = mod(WBSF('cov-pass'), '| REQ-001,REQ-002 |', '| REQ-001,REQ-009 |');
+ok('check 6: leaf req not in the matrix -> exit 1', fails(r, 'unknown requirement REQ-009'));
+r = mod(WBSF('cov-pass'), '| allocation |', '| axis |');
+ok('check 6: old WBS column axis -> exit 2 "now allocation"', r.status === 2 && r.stderr.includes('`axis` is now `allocation`'));
+r = mod(WBSF('cov-pass'), '| allocation |', '| placement |');
+ok('check 6: old WBS column placement -> exit 2 "now allocation"', r.status === 2 && r.stderr.includes('`placement` is now `allocation`'));
+r = mod(WBSF('cov-pass'), 'REQ-002 | b', 'S2 | b');
+ok('check 6: matrix id not REQ-nnn in WBS mode -> exit 1', fails(r, 'requirement "S2" is not REQ-nnn'));
+r = mod(WBSF('cov-shared'), '| core | expense |', '| shared | |');
+ok('check 6: shared depending on another shared unit is fine', r.status === 0);
+r = mod(WBSF('cov-shared'), '| core | expense |', '| app | |');
+ok('check 6: shared depending on a non-shared unit with no domain is fine', r.status === 0);
+r = mod(WBSF('cov-shared'), '| shared |  | 1.2', '| core | expense | 1.2');
+ok('check 6: non-shared unit may depend on a domain unit', r.status === 0);
+// matrix function cells link leaves in WBS mode
+fs.writeFileSync(path.join(tmp, 'link.md'), `| requirement | name | domain | layer | allocation | module | function | status | stage | worker_branch |\n|---|---|---|---|---|---|---|---|---|---|\n| REQ-001 | a | d | l | core | m | 1.1 | doing | | lane-a |\n| REQ-002 | b | d | l | core | m | 1.9 | doing | | lane-a |\n\n| id | parent | kind | allocation | domain | depends on | estimate (P50/P90 min) |\n|---|---|---|---|---|---|---|\n| 1 | | root | | | - | |\n| 1.1 | 1 | code | core | d | - | 10/20 |\n`);
+r = wbs(path.join(tmp, 'link.md'));
+ok('check 6: matrix function links a leaf; unknown function id -> exit 1', fails(r, 'function 1.9 is not a WBS leaf') && !r.stderr.includes('REQ-001 has no function'));
+
+fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(noGit, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);

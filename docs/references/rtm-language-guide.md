@@ -1,9 +1,9 @@
 # Reading the requirements traceability matrix in code: Java/Spring, Rust, TypeScript, JavaScript, Go
 
-Position: plan -> **requirements traceability matrix (RTM)** -> build (6 -> 1, test first) -> verify. This guide sits beside the RTM definition `(Now)`.
+Position: plan -> **requirements traceability matrix (RTM)** -> build (6 -> 1, test first) -> verify. This guide sits beside the RTM definition (`docs/policies/wbs-first-planning.md`).
 
 **Conclusion.**
-1. The RTM levels are language-neutral: requirement(feature) -> domain -> layer -> allocation -> module -> function. Programming languages name only some of them.
+1. The RTM is one table; each row is one trace path through six language-neutral levels, which are its columns in this order: `requirement` -> `domain` -> `layer` -> `allocation` -> `module` -> `function`. Programming languages name only some of them.
 2. Level 5 *module* is the implementation unit = Java module (JPMS) / Rust crate / Go module / TS-JS workspace package. A Java package, Rust `mod`, Go package or a TS/JS file sits **inside** it and is not an RTM level.
 3. Level 6 *function* = a method or function in exactly one home module. Other modules reuse it by reference (import / use / dependency / injection), never by copying.
 4. The word "module" collides: in TS/JS a module is one file, in Rust a `mod` is a scope inside a crate. Read RTM "module" as the Java module / Rust crate / Go module sense.
@@ -49,7 +49,7 @@ module (crate / JPMS module / Go module)        <- RTM level 5, one home
 | package | not a level (inside a module) | Rust/Cargo package: holds crates (bigger than one crate); npm package: our level 5 |
 | workspace | allocation grouping | Cargo / npm: a set of packages managed together |
 
-## 4. Sources (opened and checked; paraphrased)
+## 4. Sources (opened and checked 2026-12-10; paraphrased)
 
 | Claim | Source |
 |---|---|

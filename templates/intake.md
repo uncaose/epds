@@ -78,11 +78,11 @@ Axes: target, organization, end-state, form, infrastructure, ai-model, promotion
 
 ## 2. Decomposition = WBS (proposed after section 1, approved before build)
 
-Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. This table is the requirements traceability matrix (RTM): requirement(feature) -> domain -> layer -> allocation (`axis` may be named `allocation` or `placement`) -> module -> function. Split to the smallest unit (`docs/policies/wbs-first-planning.md`); start a unit only when its `depends on` ids are `done`. TRIVIAL: one row.
+Kinds: <list> · axes: <list> · output: <one file / one per kind>. Layers: `docs/ROLES.md`. Units: `templates/feature-spec.md`, `templates/LIFECYCLE.md`. Verify methods: `docs/policies/choose-checks-by-risk-and-oracle.md`. This table is the requirements traceability matrix (RTM): requirement -> domain -> layer -> allocation -> module -> function (one matrix row per trace path; columns: `docs/policies/wbs-first-planning.md`). Split to the smallest unit (`docs/policies/wbs-first-planning.md`); start a unit only when its `depends on` ids are `done`. TRIVIAL: one row.
 
-| id | parent | unit | kind | axis | layer | owner of the decision | depends on | size | estimate (P50/P90 min) | tier | wait reason | verify condition | status | actual (min) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| <1.2.3> | <1.2> | <one verifiable change> | <kind> | <axis> | <layer> | <owner> | <ids or -> | <S/M/L> | <P50/P90 or one number> | <cheap/mid/top> | <empty if running> | <check id> <method>: <command + exit code> | <todo/doing/blocked/done/unverified> | <minutes when done> |
+| id | parent | unit | kind | domain | layer | allocation | owner of the decision | depends on | size | estimate (P50/P90 min) | tier | wait reason | verify condition | status | actual (min) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| <1.2.3> | <1.2> | <one verifiable change> | <kind> | <domain> | <layer> | <allocation> | <owner> | <ids or -> | <S/M/L> | <P50/P90 or one number> | <cheap/mid/top> | <empty if running> | <check id> <method>: <command + exit code> | <todo/doing/blocked/done/unverified> | <minutes when done> |
 
 ## 3. Corrections
 

@@ -1,29 +1,35 @@
 #!/usr/bin/env node
-// bin/wbs-schedule.mjs [intent.md|intake.md|matrix.csv] [--lanes N] [--repo dir] [--functions file] — schedule estimate from the § 2 WBS table, or traceability checks on a requirement matrix (docs/policies/wbs-first-planning.md).
-// Exit 0 = ok; 1 = dependency cycle, unknown id, missing column or a coverage failure (see below); 2 = usage/read error or an old column name (the message names the canonical one). Node stdlib only.
+// bin/wbs-schedule.mjs [intent.md|intake.md|matrix.csv] [--lanes N] [--repo dir] — schedule estimate from the § 2 WBS table, or traceability checks on the requirements matrix (docs/policies/wbs-first-planning.md).
+// Exit 0 = ok; 1 = dependency cycle, unknown id, missing column or a matrix failure (see below); 2 = usage/read error or an old column name (the message names the canonical one). Node stdlib only.
 import fs from 'node:fs';
 import nodePath from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { tables, isSmall } from './md.mjs';
+import { tables, isSmall, isPlaceholder } from './md.mjs';
 
 const args = process.argv.slice(2);
-let lanes = 1; let file; let repo; let fnFile;
+let lanes = 1; let file; let repo;
 for (let i = 0; i < args.length; i++) {
-  if (args[i] === '--lanes') lanes = Number(args[++i]); else if (args[i] === '--repo') repo = args[++i]; else if (args[i] === '--functions') fnFile = args[++i]; else file = args[i];
+  if (args[i] === '--lanes') lanes = Number(args[++i]); else if (args[i] === '--repo') repo = args[++i];
+  else if (args[i] === '--functions' || args[i] === '--blocks') { console.error('wbs-schedule: the function list is merged into the matrix (one row per function)'); process.exit(2); } else file = args[i];
 }
-if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1] [--repo dir] [--functions file]'); process.exit(2); }
-// A stage/worker_branch/functions/req cell counts only when it holds a real value: placeholders, `(proposed)` and `unadopted` are empty.
-const real = (v) => { const t = (v ?? '').trim(); return !!t && !/^(no plan|none|-|tbd|n\/a|\?)$/i.test(t) && !/\(proposed\)$/i.test(t) && !/unadopted/i.test(t); };
+if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1] [--repo dir]'); process.exit(2); }
+// A cell counts only when it holds a real value: `<placeholder>`, dash-only, `TBD`, `n/a`, `?`, `none`, `no plan`, `(proposed)` and `unadopted` are empty.
+const real = (v) => { const t = (v ?? '').trim(); return !!t && !isPlaceholder(t) && !/^[-\u2013\u2014]+$/.test(t) && !/^(no plan|none|tbd|n\/a|\?)$/i.test(t) && !/\(proposed\)$/i.test(t) && !/unadopted/i.test(t); };
+const val = (v) => (real(v) ? v.trim() : '');
 // The one list-cell splitter: comma, semicolon and whitespace.
 const SEP = /[,;\s]+/;
-const ids = (v) => (real(v) ? v : '').split(SEP).filter((d) => d && d !== '-');
+const ids = (v) => val(v).split(SEP).filter(Boolean);
 const lw = (t) => t[0].map((c) => c.toLowerCase());
 // Old column name -> canonical name. Used only to print "column X is now Y" when the canonical column is missing; the old name is never read.
-const REN = { slice_id: 'id', req: 'id', feature: 'id', requirement: 'id', blocks: 'functions', plan: 'stage', plan_stage: 'stage', owner: 'worker_branch', lane: 'worker_branch', wp: 'work_package', evidence: 'receipt', block: 'function', placement: 'allocation' };
-const OLDID = ['id', 'functions'].flatMap((n) => Object.keys(REN).filter((k) => REN[k] === n)); // old names that mark a matrix-like table
+const REN = { slice_id: 'requirement', id: 'requirement', req: 'requirement', feature: 'requirement', blocks: 'function', functions: 'function', block: 'function', wp: 'work_package', plan: 'stage', plan_stage: 'stage', lane: 'worker_branch', evidence: 'receipt', placement: 'allocation', axis: 'allocation' };
+const OLDID = Object.keys(REN).filter((k) => ['requirement', 'function'].includes(REN[k])); // old names that mark a matrix-like table
 const renameErrs = [];
 const renames = (h, only) => Object.entries(REN).filter(([o, n]) => (!only || only.includes(o)) && h.includes(o) && !h.includes(n)).map(([o, n]) => `column \`${o}\` is now \`${n}\``);
 const flushRenames = () => { if (renameErrs.length) { console.error([...new Set(renameErrs)].map((m) => `wbs-schedule: ${m}`).join('\n')); process.exit(2); } };
+const failWith = (errs) => { console.error(errs.map((m) => `wbs-schedule: ${m}`).join('\n')); process.exit(1); };
+const REQ = /^REQ-\d{3,}$/i;
+const reqFmt = (q) => `requirement "${q}" is not REQ-nnn (use an id like REQ-001: 3 or more digits)`;
+const LEVELS = ['requirement', 'domain', 'layer', 'allocation', 'module', 'function'];
 // Tiny CSV reader (quoted fields, doubled quotes, commas and newlines inside quotes) -> one markdown table so the same reader applies.
 function csvToTable(t) {
   const out = []; let row = [], f = '', q = false;
@@ -44,82 +50,77 @@ try {
   if (/\.csv$/i.test(file)) text = csvToTable(text);
 } catch (e) { console.error(`cannot read ${file ?? ''}: ${e.message}`); process.exit(2); }
 
-// Function list: a `--functions` file or an in-file table with `function` + `used_by`. Columns: function, name, module (the one home), used_by (required); status, stage, worker_branch (optional).
-// Returns the ids (null when there is no list), the rows and the rule failures: one home per function; status `copies` needs a merge stage or worker_branch.
-function loadFunctions() {
-  let t = text;
-  if (fnFile) { try { t = fs.readFileSync(fnFile, 'utf8').replace(/\r\n?/g, '\n'); if (/\.csv$/i.test(fnFile)) t = csvToTable(t); } catch (e) { console.error(`cannot read ${fnFile}: ${e.message}`); process.exit(2); } }
-  const [h0, ...rows] = tables(t).find((x) => { const c = lw(x); return (c.includes('function') || c.includes('block')) && (fnFile || c.includes('used_by')); }) ?? [];
-  const h = (h0 ?? []).map((c) => c.toLowerCase()); const errs = [];
-  if (!h.length) return { h, rows, errs, ids: null };
-  renameErrs.push(...renames(h, ['block']));
-  if (h.includes('function')) {
-    const miss = ['name', 'module', 'used_by'].filter((c) => !h.includes(c));
-    if (miss.length) errs.push(`function list is missing the ${miss.map((c) => `\`${c}\``).join(' and ')} column (add it: name = short function name, module = its one home, used_by = requirement ids)`);
-    const [fi, mi, si, sg, wb] = ['function', 'module', 'status', 'stage', 'worker_branch'].map((c) => h.indexOf(c));
-    for (const r of rows) {
-      if (!r[fi]) continue;
-      const copies = /^copies/i.test((r[si] ?? '').trim()); const mods = ids(r[mi]);
-      if (copies && !(real(r[sg]) || real(r[wb]))) errs.push(`function ${r[fi]} has status copies with no stage or worker_branch (fill the merge stage or worker_branch cell)`);
-      else if (mods.length > 1 && !copies) errs.push(`function ${r[fi]} has ${mods.length} homes: pick one module, the others import it; or set status \`copies\` with a merge stage or worker_branch`);
-    }
-  }
-  const fi = h.indexOf('function');
-  return { h, rows, errs, ids: fi >= 0 ? new Set(rows.map((r) => r[fi]).filter(Boolean)) : null };
-}
-
-// First table whose header has `id` and `depends on`.
+// First table whose header has `id` and `depends on` = the WBS.
 const [[h0, ...rows] = []] = tables(text).filter((t) => { const h = lw(t); return h.includes('id') && h.includes('depends on'); });
 const head = h0?.map((c) => c.toLowerCase());
-const matrixish = () => tables(text).filter((t) => { const h = lw(t); return !h.includes('depends on') && h.some((c) => OLDID.includes(c)); });
+const matrixish = () => tables(text).filter((t) => { const h = lw(t); return !h.includes('depends on') && h.some((c) => OLDID.includes(c) || c === 'requirement' || c === 'function'); });
 if (!head) {
-  // Traceability mode: requirement matrix (`id` + `functions`) without `depends on` -> coverage checks only (no schedule, no cycle check).
-  const fl = loadFunctions();
-  const [[th = [], ...tr] = []] = tables(text).filter((t) => { const h = lw(t); return h.includes('id') && h.includes('functions'); });
-  const thl = th.map((c) => c.toLowerCase());
-  if (!th.length) { matrixish().forEach((t) => renameErrs.push(...renames(lw(t)))); flushRenames(); console.error('wbs-schedule: no WBS table (columns id, depends on) and no traceability table (columns id, functions) found'); process.exit(2); }
-  renameErrs.push(...renames(thl)); flushRenames();
-  const [i, f, nm, st, sg, wb, rcp] = ['id', 'functions', 'name', 'status', 'stage', 'worker_branch', 'receipt'].map((c) => thl.indexOf(c));
-  const miss = [['name', nm], ['status', st]].filter(([, x]) => x < 0).map(([c]) => `\`${c}\``);
-  if (miss.length) { console.error(`wbs-schedule: matrix is missing the ${miss.join(' and ')} column (add it: name = short requirement name, status = done, retired, missing, or anything else for unfinished)`); process.exit(1); }
-  console.log('mode: traceability (coverage only; no depends on column, schedule skipped)');
-  if (sg < 0) console.log('note: no stage column; unfinished rows are accepted only with a worker_branch');
-  if (sg < 0 && wb < 0) console.log('note: no worker_branch column either; every unfinished row will fail');
-  const errs = [...fl.errs];
-  // Done receipt: a `done` row needs a `<sha>:<path>` pointer in `receipt`; it must resolve in the repo.
+  // Traceability mode: the matrix (`requirement` + `function`, no `depends on`) -> row checks only (no schedule, no cycle check).
+  const [[th = [], ...tr] = []] = tables(text).filter((t) => { const h = lw(t); return h.includes('requirement') && h.includes('function') && !h.includes('depends on'); });
+  const h = th.map((c) => c.toLowerCase());
+  if (!th.length) { matrixish().forEach((t) => renameErrs.push(...renames(lw(t)))); flushRenames(); console.error('wbs-schedule: no WBS table (columns id, depends on) and no matrix (columns requirement, function) found'); process.exit(2); }
+  renameErrs.push(...renames(h)); flushRenames();
+  const ix = Object.fromEntries(['requirement', 'name', 'domain', 'layer', 'allocation', 'module', 'function', 'status', 'stage', 'worker_branch', 'receipt'].map((c) => [c, h.indexOf(c)]));
+  const miss = ['name', 'domain', 'layer', 'allocation', 'module', 'status'].filter((c) => ix[c] < 0).map((c) => `\`${c}\``);
+  if (miss.length) failWith([`matrix is missing the ${miss.join(' and ')} column (add it: name = short requirement name, domain/layer/allocation/module = one value each, status = done, retired, missing, or anything else for unfinished)`]);
+  console.log('mode: traceability (matrix row checks only; no depends on column, schedule skipped)');
+  if (ix.stage < 0) console.log('note: no stage column; unfinished rows are accepted only with a worker_branch');
+  if (ix.stage < 0 && ix.worker_branch < 0) console.log('note: no worker_branch column either; every unfinished row will fail');
+  const errs = [];
+  // Placeholder cells are empty; every later check reads these cleaned rows.
+  const data = tr.map((r, n) => ({ n: n + 1, g: (c) => (ix[c] < 0 ? '' : val(r[ix[c]])) }));
+  if (!data.length) errs.push('matrix has no rows (add one row per requirement x function path)');
   const dir = repo ?? nodePath.dirname(nodePath.resolve(file));
   const inRepo = spawnSync('git', ['-C', dir, 'rev-parse', '--git-dir'], { encoding: 'utf8' }).status === 0;
-  let noted = false;
-  for (const r of tr) {
-    if (!r[i] || !/^done$/i.test((r[st] ?? '').trim())) continue;
-    const ms = [...(r[rcp] ?? '').matchAll(/\b([0-9a-f]{7,40}):(\S+)/g)];
-    if (!ms.length) errs.push(`requirement ${r[i]} is done without a receipt (fill the receipt cell as <sha>:<path>)`);
-    for (const m of ms) {
-      const [sha, rel] = [m[1], m[2].replace(/[),.;]+$/, '')];
-      if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
-      else if (rel.split(/[\\/]/).includes('..')) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
-      else if (!inRepo) { if (!noted) console.log(`note: no git repo at ${dir}; receipts not checked (pass --repo <dir>)`); noted = true; }
-      else if (spawnSync('git', ['-C', dir, 'cat-file', '-e', `${sha}:${rel}`]).status !== 0) errs.push(`requirement ${r[i]}: receipt ${sha}:${rel} does not resolve (fix the sha or path, or commit the evidence)`);
+  const names = new Map(); const homes = new Map(); let noted = false;
+  for (const r of data) {
+    const q = r.g('requirement'); const st = r.g('status').toLowerCase(); const fn = r.g('function');
+    if (!q) { errs.push(`row ${r.n} has no requirement id (fill the requirement cell with REQ-nnn)`); continue; }
+    if (!REQ.test(q)) errs.push(reqFmt(q));
+    const nm = r.g('name'); const key = q.toUpperCase();
+    if (!nm) errs.push(`requirement ${q} (row ${r.n}) has no name (fill the name cell)`);
+    else if (names.has(key) && names.get(key) !== nm) errs.push(`requirement ${q} has two names ("${names.get(key)}" and "${nm}"): one id keeps one name`);
+    else names.set(key, nm);
+    for (const c of ['domain', 'layer', 'allocation', 'module']) {
+      const v = r.g(c);
+      if (LEVELS.includes(v.toLowerCase())) errs.push(`requirement ${q}: ${c} value "${v}" is a level name (use a real ${c} name such as expense or core)`);
+      if (c !== 'module' && /[,;]/.test(v)) errs.push(`requirement ${q}: ${c} "${v}" holds more than one value (one value per cell; add one row per value)`);
+    }
+    if (st === 'retired') continue;
+    const fns = ids(fn); const gap = /^(missing|gap)\b/.test(st); const done = st === 'done';
+    if (fns.length > 1) errs.push(`requirement ${q}: function cell holds ${fns.length} ids (one function id per row; add one row per function)`);
+    if (!fns.length && !gap) errs.push(`requirement ${q} has no function (fill the function cell, or mark the row missing with a stage or worker_branch)`);
+    // Any status other than done/retired (including blank or unknown) is unfinished and needs a real stage or worker_branch.
+    if (!done && !(r.g('stage') || r.g('worker_branch'))) errs.push(`requirement ${q} is ${gap ? 'a gap' : `unfinished (${r.g('status') || 'no status'})`} with no stage or worker_branch (fill the stage or worker_branch cell)`);
+    if (fns.length) {
+      const mod = r.g('module');
+      if (!mod) errs.push(`function ${fns[0]} (requirement ${q}) has no module (fill the module cell: its one home)`);
+      else if (/[,;\s:/]/.test(mod)) errs.push(`requirement ${q}: module "${mod}" is not a module name: put locations in another column`);
+      else homes.set(fns[0], [...(homes.get(fns[0]) ?? []), { mod, copies: /^copies/.test(st) && !!(r.g('stage') || r.g('worker_branch')) }]);
+    }
+    if (done) {
+      // Receipt: `<sha>:<path>` pointing at a file (blob) in the repo.
+      const ms = [...r.g('receipt').matchAll(/\b([0-9a-f]{7,40}):(\S+)/gi)];
+      if (!ms.length) errs.push(`requirement ${q} is done without a receipt (fill the receipt cell as <sha>:<path>)`);
+      for (const m of ms) {
+        const [sha, rel] = [m[1], m[2].replace(/[),.;]+$/, '')];
+        if (rel.startsWith('/') || /^[a-z]:/i.test(rel)) errs.push(`requirement ${q}: receipt ${sha}:${rel} has an absolute path (use a repo-relative path)`);
+        else if (rel.split(/[\\/]/).includes('..')) errs.push(`requirement ${q}: receipt ${sha}:${rel} has a .. segment (use a repo-relative path)`);
+        else if (!inRepo) { if (!noted) errs.push(`no git repo at ${dir}: receipts cannot be resolved (pass --repo <dir>)`); noted = true; }
+        else if (spawnSync('git', ['-C', dir, 'cat-file', '-t', `${sha}:${rel}`], { encoding: 'utf8' }).stdout.trim() !== 'blob') errs.push(`requirement ${q}: receipt ${sha}:${rel} does not resolve to a file (fix the sha or path, or commit the evidence)`);
+      }
     }
   }
-  for (const r of tr) {
-    if (fl.ids && r[i] && !/^(done|retired)$/i.test((r[st] ?? '').trim())) for (const t of ids(r[f])) if (!fl.ids.has(t)) errs.push(`requirement ${r[i]}: functions token "${t}" is not a function id in the function list (use listed ids only)`);
+  for (const [f, hs] of homes) {
+    const mods = [...new Set(hs.map((x) => x.mod))];
+    if (mods.length > 1 && !hs.every((x) => x.copies)) errs.push(`function ${f} has ${mods.length} homes (${mods.join(', ')}): pick one module and import it elsewhere; or mark every row status copies with a stage or worker_branch (the merge plan)`);
   }
-  for (const r of tr) {
-    if (!r[i]) continue;
-    const gap = /^(missing|gap)\b/i.test(r[st] ?? '');
-    if (!gap && !/^retired$/i.test((r[st] ?? '').trim()) && !ids(r[f]).length) errs.push(`requirement ${r[i]} has no function (fill the functions cell)`);
-    // Any status other than done/retired (including blank or unknown) is unfinished and needs a real stage or worker_branch.
-    const unfinished = !/^(done|retired)$/i.test((r[st] ?? '').trim());
-    if (unfinished && !(real(r[sg]) || real(r[wb]))) errs.push(`requirement ${r[i]} is ${gap ? 'a gap' : `unfinished (${(r[st] ?? '').trim() || 'no status'})`} with no stage or worker_branch (fill the stage or worker_branch cell)`);
-  }
-  if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
-  console.log(`coverage: ${tr.filter((r) => r[i]).length} requirements, ok`);
+  if (errs.length) failWith(errs);
+  console.log(`coverage: ${names.size} requirements, ${homes.size} functions, ${data.length} rows, ok`);
   process.exit(0);
 }
 const col = (n) => head.findIndex((h) => h === n || h.startsWith(`${n} `) || h.startsWith(`${n}(`));
-const [cId, cPar, cKind, cDep, cEst, cAct, cReq, cAxis] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual', 'req', 'axis'].map(col);
-const cAx = cAxis >= 0 ? cAxis : head.indexOf('allocation'); // `allocation` is the matrix level name; in the WBS it works as the axis column
+const [cId, cPar, cKind, cDep, cEst, cAct, cReq, cAx, cDom] = ['id', 'parent', 'kind', 'depends on', 'estimate', 'actual', 'req', 'allocation', 'domain'].map(col);
 const num = (v) => (/^\d+(\.\d+)?$/.test((v ?? '').trim()) ? Number(v) : null);
 const est = (v) => { const m = /^(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+(?:\.\d+)?))?$/.exec((v ?? '').trim()); return m ? [Number(m[1]), Number(m[2] ?? m[1])] : null; };
 
@@ -149,42 +150,38 @@ function path(id, k) { // k 0 = P50, 1 = P90; returns [sum, ids]
 }
 const cp = [0, 1].map((k) => work.map((r) => path(r[cId], k)).reduce((a, b) => (b[0] > a[0] ? b : a), [0, []]));
 if (cyc) { console.error(`wbs-schedule: dependency cycle at ${cyc}`); process.exit(1); }
-// Coverage (only when the WBS has a `req` column or the requirement list has `functions`; skipped for `Size: small`): requirement list <-> leaves.
-// Requirement list = first table with `id` + (`name` | `functions`) and no `depends on`; canonical columns id, name, status (required), functions, stage, worker_branch (optional).
-// A function list (`function` + `used_by`) also links leaves to requirements.
+// Coverage (only when the WBS has a `req` column or the matrix has `function`; skipped for `Size: small`): matrix <-> leaves.
+// Matrix = first table with `requirement` and no `depends on`; columns requirement, name, status (required), function, stage, worker_branch. A matrix `function` cell links a leaf id to its requirement.
 const small = isSmall(text);
 if (!small) matrixish().forEach((t) => renameErrs.push(...renames(lw(t))));
-if (cAx < 0) renameErrs.push(...renames(head, Object.keys(REN).filter((k) => REN[k] === 'allocation')));
+if (cAx < 0) renameErrs.push(...renames(head, ['axis', 'placement']));
 flushRenames();
-const [[rh = [], ...rr] = []] = tables(text).filter((t) => { const h = lw(t); return h.includes('id') && (h.includes('name') || h.includes('requirement') || h.includes('functions')) && !h.includes('depends on'); });
+const [[rh = [], ...rr] = []] = tables(text).filter((t) => { const h = lw(t); return h.includes('requirement') && !h.includes('depends on'); });
 const rc = (n) => rh.findIndex((c) => c.toLowerCase() === n);
-if ((cReq >= 0 || rc('functions') >= 0) && !small) {
+if ((cReq >= 0 || rc('function') >= 0) && !small) {
   const errs = [];
   const miss = ['name', 'status'].filter((c) => rc(c) < 0);
-  if (miss.length) { console.error(`wbs-schedule: requirement list is missing the ${miss.map((c) => `\`${c}\``).join(' and ')} column (add it: name = short requirement name, status = done, retired, missing, or anything else for unfinished)`); process.exit(1); }
-  const reqs = rr.map((r) => r[rc('id')]).filter(Boolean);
-  const links = new Map(); // leaf id -> requirement ids, from the requirement list `functions` and the function list `used_by`
+  if (miss.length) failWith([`requirement matrix is missing the ${miss.map((c) => `\`${c}\``).join(' and ')} column (add it: name = short requirement name, status = done, retired, missing, or anything else for unfinished)`]);
+  const reqs = [...new Set(rr.map((r) => val(r[rc('requirement')]).toUpperCase()).filter(Boolean))];
+  for (const q of reqs) if (!REQ.test(q)) errs.push(reqFmt(q));
+  const links = new Map(); // leaf id -> requirement ids, from the matrix `function` cells
   const link = (l, q) => links.set(l, [...(links.get(l) ?? []), q]);
-  for (const r of rr) if (rc('functions') >= 0) for (const l of ids(r[rc('functions')])) link(l, r[rc('id')]);
-  const fl = loadFunctions(); flushRenames(); errs.push(...fl.errs);
-  const [fi, ui] = [fl.h.indexOf('function'), fl.h.indexOf('used_by')];
-  for (const r of fl.rows) for (const q of ids(r[ui])) link(r[fi], q);
-  const known = new Set([...work.map((r) => r[cId]), ...fl.rows.map((r) => r[fi])]);
-  for (const l of links.keys()) if (!known.has(l)) errs.push(`function ${l} is not a WBS leaf or function-list row (add the row or fix the id)`);
+  if (rc('function') >= 0) for (const r of rr) for (const l of ids(r[rc('function')])) link(l, val(r[rc('requirement')]).toUpperCase());
+  for (const l of links.keys()) if (!byId.has(l)) errs.push(`function ${l} is not a WBS leaf (add the row or fix the id)`);
   const byRow = new Map(rows.map((r) => [r[cId], r]));
   const anc = (r, f) => { for (let x = r, n = 0; x && n < 50; x = byRow.get(x[cPar]), n++) if (f(x)) return x; return null; };
   const covered = new Set();
   for (const r of work) {
-    const rq = [...(cReq >= 0 ? ids(r[cReq]) : []), ...(links.get(r[cId]) ?? [])]; rq.forEach((q) => covered.add(q));
+    const rq = [...(cReq >= 0 ? ids(r[cReq]) : []), ...(links.get(r[cId]) ?? [])].map((q) => q.toUpperCase()); rq.forEach((q) => covered.add(q));
     if (!rq.length) errs.push(`function ${r[cId]} has no req (add the requirement id it serves, or drop the function)`);
-    for (const q of rq) if (reqs.length && !reqs.includes(q)) errs.push(`function ${r[cId]}: unknown requirement ${q} (add it to the requirement list)`);
+    for (const q of rq) if (reqs.length && !reqs.includes(q)) errs.push(`function ${r[cId]}: unknown requirement ${q} (add it to the matrix)`);
   }
-  for (const [l, qs] of links) if (!byId.has(l)) qs.forEach((q) => covered.add(q));
   for (const q of reqs) if (!covered.has(q)) errs.push(`requirement ${q} has no function (add a function with req ${q})`);
-  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(real(r[rc('stage')]) || real(r[rc('worker_branch')]))) errs.push(`requirement ${r[rc('id')]} is a gap with no stage or worker_branch (fill the stage or worker_branch cell)`);
-  const axisOf = (r) => (anc(r, (x) => x[cAx]) ?? [])[cAx]?.toLowerCase();
-  if (cAx >= 0) for (const r of work) if (axisOf(r) === 'shared') for (const d of ids(r[cDep])) if (byId.has(d) && axisOf(byId.get(d)) === 'domain') errs.push(`shared unit ${r[cId]} depends on domain unit ${d} (shared must not use a domain; move the dependency or the unit)`);
-  if (errs.length) { console.error(`wbs-schedule: ${errs.join('; ')}`); process.exit(1); }
+  for (const r of rr) if (/^(missing|gap)\b/i.test(r[rc('status')] ?? '') && !(real(r[rc('stage')]) || real(r[rc('worker_branch')]))) errs.push(`requirement ${r[rc('requirement')]} is a gap with no stage or worker_branch (fill the stage or worker_branch cell)`);
+  // Shared must not use a domain: a `shared` allocation unit depending on a unit that has a domain and is not shared (values inherit from ancestors).
+  const inh = (r, c) => (anc(r, (x) => val(x[c])) ?? [])[c]?.trim().toLowerCase();
+  if (cAx >= 0 && cDom >= 0) for (const r of work) if (inh(r, cAx) === 'shared') for (const d of ids(r[cDep])) if (byId.has(d) && inh(byId.get(d), cDom) && inh(byId.get(d), cAx) !== 'shared') errs.push(`shared unit ${r[cId]} depends on domain unit ${d} (shared must not use a domain; move the dependency or the unit)`);
+  if (errs.length) failWith(errs);
   console.log(`coverage: ${reqs.length} requirements, ${work.length} functions, ok`);
 }
 const sum = (rs, k) => rs.reduce((s, r) => s + (est(r[cEst]) ?? [0, 0])[k], 0);

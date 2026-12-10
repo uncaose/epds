@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1180" viewBox="0 0 800 1180" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Requirements traceability matrix: six-level decomposition, build order in reverse, WBS as a separate axis">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1180" viewBox="0 0 800 1180" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Requirements traceability matrix: one table, one row per trace path, six level columns, build order in reverse, WBS as a separate axis">
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#222"/></marker><marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0L10,5L0,10z" fill="#0a5cff"/></marker></defs>
 <rect width="800" height="1180" fill="#fff"/>
 <text x="400" y="38" font-size="24" font-weight="700" text-anchor="middle" fill="#111">Requirements traceability matrix (RTM)</text>
@@ -9,14 +9,14 @@
 <text x="782" y="445" font-size="15" fill="#0a5cff" transform="rotate(90 782 445)" text-anchor="middle">build (bottom to top, test first)</text>
 <rect x="80" y="84" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
 <text x="100" y="114" font-size="21" font-weight="700" fill="#111">1. requirement(feature)</text>
-<text x="360" y="114" font-size="15" fill="#333">one stated need = one matrix row</text>
-<text x="100" y="142" font-size="16" fill="#111">example: R1 show monthly totals</text>
+<text x="360" y="114" font-size="15" fill="#333">one stated need, id REQ-nnn</text>
+<text x="100" y="142" font-size="16" fill="#111">example: REQ-001 show monthly totals</text>
 <text x="100" y="166" font-size="13" fill="#666">standard: requirement (ISO/IEC/IEEE 29148)</text>
 <line x1="400" y1="180" x2="400" y2="204" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="80" y="204" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
 <text x="100" y="234" font-size="21" font-weight="700" fill="#111">2. domain</text>
 <text x="270" y="234" font-size="15" fill="#333">one concept the user names</text>
-<text x="100" y="262" font-size="16" fill="#111">example: D1 expenses</text>
+<text x="100" y="262" font-size="16" fill="#111">example: expense</text>
 <text x="100" y="286" font-size="13" fill="#666">standard: decomposition criterion (NASA SE Handbook 4.3)</text>
 <line x1="400" y1="300" x2="400" y2="324" stroke="#222" stroke-width="3" marker-end="url(#ar)"/>
 <rect x="80" y="324" width="640" height="96" rx="8" fill="#f4f4f4" stroke="#222" stroke-width="2"/>
@@ -43,35 +43,36 @@
 <text x="100" y="742" font-size="16" fill="#111">example: fn1</text>
 <text x="100" y="766" font-size="13" fill="#666">standard: function (NASA SE Handbook 4.3)</text>
 <line x1="400" y1="780" x2="400" y2="824" stroke="#222" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
-<text x="415" y="812" font-size="13" fill="#444">unfold into one row per requirement x function</text>
-<text x="80" y="842" font-size="17" font-weight="700" fill="#111">The RTM: the whole table (ISO/IEC/IEEE 29148, term RTM)</text>
+<text x="415" y="812" font-size="13" fill="#444">each trace path becomes one matrix row</text>
+<text x="80" y="842" font-size="17" font-weight="700" fill="#111">The one matrix: row = one trace path (ISO/IEC/IEEE 29148, term RTM)</text>
 <rect x="80" y="852" width="107" height="30" fill="#222"/><text x="133" y="872" font-size="14" fill="#fff" text-anchor="middle">requirement</text>
 <rect x="187" y="852" width="107" height="30" fill="#222"/><text x="240" y="872" font-size="14" fill="#fff" text-anchor="middle">domain</text>
 <rect x="293" y="852" width="107" height="30" fill="#222"/><text x="347" y="872" font-size="14" fill="#fff" text-anchor="middle">layer</text>
 <rect x="400" y="852" width="107" height="30" fill="#222"/><text x="453" y="872" font-size="14" fill="#fff" text-anchor="middle">allocation</text>
 <rect x="507" y="852" width="107" height="30" fill="#222"/><text x="560" y="872" font-size="14" fill="#fff" text-anchor="middle">module</text>
 <rect x="613" y="852" width="107" height="30" fill="#222"/><text x="667" y="872" font-size="14" fill="#fff" text-anchor="middle">function</text>
-<rect x="80" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="902" font-size="14" fill="#111" text-anchor="middle">R1</text>
-<rect x="187" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="902" font-size="14" fill="#111" text-anchor="middle">D1</text>
+<rect x="80" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="902" font-size="14" fill="#111" text-anchor="middle">REQ-001</text>
+<rect x="187" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="902" font-size="14" fill="#111" text-anchor="middle">expense</text>
 <rect x="293" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="902" font-size="14" fill="#111" text-anchor="middle">logic</text>
 <rect x="400" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="902" font-size="14" fill="#111" text-anchor="middle">core</text>
 <rect x="507" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="902" font-size="14" fill="#111" text-anchor="middle">mod1</text>
 <rect x="613" y="882" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="902" font-size="14" fill="#111" text-anchor="middle">fn1</text>
-<rect x="80" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="932" font-size="14" fill="#111" text-anchor="middle">R1</text>
-<rect x="187" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="932" font-size="14" fill="#111" text-anchor="middle">D1</text>
+<rect x="80" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="932" font-size="14" fill="#111" text-anchor="middle">REQ-001</text>
+<rect x="187" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="932" font-size="14" fill="#111" text-anchor="middle">-</text>
 <rect x="293" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="932" font-size="14" fill="#111" text-anchor="middle">logic</text>
 <rect x="400" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="932" font-size="14" fill="#111" text-anchor="middle">shared</text>
 <rect x="507" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="932" font-size="14" fill="#111" text-anchor="middle">mod2</text>
 <rect x="613" y="912" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="932" font-size="14" fill="#111" text-anchor="middle">fn2</text>
-<rect x="80" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="962" font-size="14" fill="#111" text-anchor="middle">R2</text>
-<rect x="187" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="962" font-size="14" fill="#111" text-anchor="middle">D1</text>
+<rect x="80" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="133" y="962" font-size="14" fill="#111" text-anchor="middle">REQ-002</text>
+<rect x="187" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="240" y="962" font-size="14" fill="#111" text-anchor="middle">expense</text>
 <rect x="293" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="347" y="962" font-size="14" fill="#111" text-anchor="middle">screen</text>
 <rect x="400" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="453" y="962" font-size="14" fill="#111" text-anchor="middle">app</text>
 <rect x="507" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="560" y="962" font-size="14" fill="#111" text-anchor="middle">mod3</text>
 <rect x="613" y="942" width="107" height="30" fill="#fff" stroke="#999"/><text x="667" y="962" font-size="14" fill="#111" text-anchor="middle">fn3</text>
-<text x="80" y="994" font-size="13" fill="#666">Check: every requirement reaches a function; every function serves a requirement.</text>
-<rect x="80" y="1006" width="640" height="84" rx="8" fill="#eef4ff" stroke="#0a5cff" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="100" y="1034" font-size="17" font-weight="700" fill="#0a3d99">Separate side axis: WBS (work split)</text>
-<text x="100" y="1060" font-size="15" fill="#111">work package -> stage -> worker branch</text>
-<text x="100" y="1080" font-size="13" fill="#666">PMBOK WBS (work package); stage and worker branch: no standard term</text>
+<text x="80" y="994" font-size="13" fill="#666">Check: every row reaches a function in one home module; a function sits in exactly one module.</text>
+<text x="80" y="1012" font-size="13" fill="#666">shared is an allocation value: it knows no domain, so its domain cell stays empty (the dash).</text>
+<rect x="80" y="1030" width="640" height="84" rx="8" fill="#eef4ff" stroke="#0a5cff" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="100" y="1058" font-size="17" font-weight="700" fill="#0a3d99">Separate side axis: WBS (work split)</text>
+<text x="100" y="1084" font-size="15" fill="#111">work package -> stage -> worker branch</text>
+<text x="100" y="1104" font-size="13" fill="#666">PMBOK WBS (work package); stage and worker branch: no standard term</text>
 </svg>

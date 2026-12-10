@@ -1,2 +1,0 @@
-id,name,functions,status,stage,worker_branch,pieces,kind,input -> output / errors,tests_layer_methods
-S1,Show totals,B01,doing,,lane-a,"view, store",screen,"rows -> sum / empty list","unit: sum; e2e: open"

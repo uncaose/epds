@@ -799,7 +799,7 @@
       "url": "https://martinfowler.com/bliki/BoundedContext.html",
       "kind": "article",
       "name": "Fowler: Bounded Context",
-      "purpose": "Standard name for the domain cut axis",
+      "purpose": "Standard name for the domain level",
       "perspectives": [
         "delivery"
       ],
@@ -828,7 +828,7 @@
       "url": "https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf",
       "kind": "doc",
       "name": "DDD Reference (Evans): Shared Kernel",
-      "purpose": "Standard name for the shared cut axis (PDF; quote checked with pdftotext)",
+      "purpose": "Standard name for the shared allocation value (PDF; quote checked with pdftotext)",
       "perspectives": [
         "delivery"
       ],
@@ -857,7 +857,7 @@
       "url": "https://alistair.cockburn.us/hexagonal-architecture/",
       "kind": "article",
       "name": "Cockburn: Hexagonal architecture",
-      "purpose": "Standard name for the layer cut axis (ports and adapters)",
+      "purpose": "Standard name for the layer level (ports and adapters)",
       "perspectives": [
         "delivery"
       ],
@@ -1026,6 +1026,66 @@
       "checked": "verified",
       "checked_at": "2026-12-10",
       "quote": "decompose top-level (or parent) requirements and allocate them down"
+    },
+    {
+      "kind": "doc",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "page opened 2026-12-10"
+      },
+      "added": "2026-12-10",
+      "origin": "harness",
+      "checked_at": "2026-12-10",
+      "id": "nasa-seh-req-metadata",
+      "url": "https://www.nasa.gov/reference/4-2-technical-requirements-definition/",
+      "name": "NASA Systems Engineering Handbook 4.2 Technical Requirements Definition",
+      "purpose": "Requirement metadata is a project choice: the handbook gives examples of useful metadata, not a fixed list",
+      "note": "cited by docs/policies/wbs-first-planning.md requirement attributes",
+      "checked": "verified",
+      "quote": "examples of the types of metadata that might be useful"
+    },
+    {
+      "kind": "doc",
+      "perspectives": [
+        "delivery"
+      ],
+      "patterns": [
+        "requirements-traceability-matrix"
+      ],
+      "applies_to": [
+        "spec"
+      ],
+      "evidence_grade": "official",
+      "meta": {
+        "install": null,
+        "invoke": null,
+        "license": null,
+        "last_release": null,
+        "activity": "secondary quotation only; the original was not opened"
+      },
+      "added": "2026-12-10",
+      "origin": "harness",
+      "checked_at": "2026-12-10",
+      "id": "iso-29148-attributes",
+      "url": "https://www.iso.org/standard/72089.html",
+      "name": "ISO/IEC/IEEE 29148:2018 clause 5.2.8 requirements attributes",
+      "purpose": "Requirement attributes; the identification of a requirement is never changed nor reused; paywalled, cited by clause id only",
+      "note": "cited by docs/policies/wbs-first-planning.md id rule",
+      "checked": "secondary quotation",
+      "quote": "never changed nor reused"
     },
     {
       "id": "sei-views-and-beyond",

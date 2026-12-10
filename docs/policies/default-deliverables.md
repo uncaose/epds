@@ -14,7 +14,7 @@ The default document for people is `GUIDE.md` with five sections: `## 1. Install
 
 A section that does not apply is exactly `SKIPPED (<reason>)`. A section longer than about one page moves to its own file (`INSTALL.md`, `USE.md`, ...) and `GUIDE.md` links it. The five sections follow the information-for-use life-cycle phases of IEC/IEEE 82079-1 and ISO/IEC/IEEE 26514 for software (latest published edition; see `standards-alignment.md`).
 
-**Function list (non-small work).** For work that is not `Size: small`, the owner-facing document also carries a function list (columns `function`, `name`, `module`, `used_by`, optional `status`, `stage`, `worker_branch`; see `wbs-first-planning.md`): the functions and modules used by 2+ requirements (reuse first), each with a plain-language explanation of what it does and which requirements use it, and one diagram showing the functions and the requirements that reach them.
+**Requirements matrix (non-small work).** For work that is not `Size: small`, the owner-facing document also carries the requirements traceability matrix (columns `requirement`, `name`, `domain`, `layer`, `allocation`, `module`, `function`, `status`; see `wbs-first-planning.md`): the functions and modules used by 2+ requirements (reuse first), each with a plain-language explanation of what it does and which requirements use it, and one diagram showing the functions and the requirements that reach them.
 
 **Standard-format documents** (requirements specification, ISO/IEC/IEEE 29148; test documentation, 29119-3; user information, 26514) are made only when an Intent condition of kind `standard` asks for them with a source (contract, audit, regulator, client). Otherwise none.
 

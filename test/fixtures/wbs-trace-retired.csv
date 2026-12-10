@@ -1,3 +1,0 @@
-id,name,domain,layer,place,functions,stage,worker_branch,status,done_check,receipt
-S1,Show totals,expense,screen,home,B01,,lane-a,done,C1,abc1234:ev.txt
-S2,Old,nav,screen,nav,,no plan,no plan, RETIRED ,C2,

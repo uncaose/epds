@@ -1,9 +1,9 @@
-| id | name | status | stage | worker_branch |
+| requirement | name | status | stage | worker_branch |
 |---|---|---|---|---|
-| REQ-1 | a | ok | | |
-| REQ-2 | b | ok | | |
+| REQ-001 | a | ok | | |
+| REQ-002 | b | ok | | |
 
-| id | parent | kind | axis | depends on | estimate (P50/P90 min) | req |
-|---|---|---|---|---|---|---|
-| 1 | | root | | - | | |
-| 1.1 | 1 | code | shared | - | 10/20 | REQ-1 |
+| id | parent | kind | allocation | domain | depends on | estimate (P50/P90 min) | req |
+|---|---|---|---|---|---|---|---|
+| 1 |  | root |  |  | - |  |  |
+| 1.1 | 1 | code | shared |  | - | 10/20 | REQ-001 |
