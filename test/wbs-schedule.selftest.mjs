@@ -79,6 +79,8 @@ fs.writeFileSync(path.join(tmp, 'blocks.csv'), 'block,used_by\nB01,S1\nB02,S2\n'
 const bl = ['--blocks', path.join(tmp, 'blocks.csv')];
 r = wbs(tbl(['S1,a,"B01, B02",,lane-a,doing,C1']), ...bl);
 ok('block ids all in the block list -> pass', r.status === 0);
+r = wbs(tbl(['S1,a,B01;B02,,lane-a,doing,C1']), ...bl);
+ok('semicolon-separated block ids both listed -> pass', r.status === 0);
 r = wbs(tbl(['S1,a,B01 B09,,lane-a,doing,C1']), ...bl);
 ok('unknown block id -> exit 1', r.status === 1 && r.stderr.includes('B09'));
 r = wbs(tbl(['S1,a,see the nav notes,,lane-a,doing,C1']), ...bl);

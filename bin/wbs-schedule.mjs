@@ -14,6 +14,8 @@ for (let i = 0; i < args.length; i++) {
 if (!Number.isInteger(lanes) || lanes < 1) { console.error('usage: wbs-schedule.mjs [file] [--lanes N>=1] [--repo dir] [--blocks file]'); process.exit(2); }
 // A plan/owner/blocks/req cell counts only when it holds a real value: placeholders, `(proposed)` and `unadopted` are empty.
 const real = (v) => { const t = (v ?? '').trim(); return !!t && !/^(no plan|none|-|tbd|n\/a|\?)$/i.test(t) && !/\(proposed\)$/i.test(t) && !/unadopted/i.test(t); };
+// The one list-cell splitter: comma, semicolon and whitespace.
+const SEP = /[,;\s]+/;
 // Tiny CSV reader (quoted fields, doubled quotes, commas and newlines inside quotes) -> one markdown table so the same reader applies.
 function csvToTable(t) {
   const out = []; let row = [], f = '', q = false;
@@ -72,12 +74,12 @@ if (!head) {
     }
   }
   for (const r of tr) {
-    if (blockIds && r[i] && !/^(done|retired)$/i.test((r[st] ?? '').trim()) && real(r[b])) for (const t of r[b].split(/[,\s]+/).filter(Boolean)) if (!blockIds.has(t)) errs.push(`requirement ${r[i]}: blocks token "${t}" is not a block id in the block list (use listed ids only)`);
+    if (blockIds && r[i] && !/^(done|retired)$/i.test((r[st] ?? '').trim()) && real(r[b])) for (const t of r[b].split(SEP).filter(Boolean)) if (!blockIds.has(t)) errs.push(`requirement ${r[i]}: blocks token "${t}" is not a block id in the block list (use listed ids only)`);
   }
   for (const r of tr) {
     if (!r[i]) continue;
     const gap = /^(missing|gap)\b/i.test(r[st] ?? '');
-    if (!gap && !/^retired$/i.test((r[st] ?? '').trim()) && !(real(r[b]) ? r[b] : '').split(/[,\s]+/).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
+    if (!gap && !/^retired$/i.test((r[st] ?? '').trim()) && !(real(r[b]) ? r[b] : '').split(SEP).some((x) => x && x !== '-')) errs.push(`requirement ${r[i]} has no leaf (fill the blocks cell)`);
     // Any status other than done/retired (including blank or unknown) is unfinished and needs a real plan or owner.
     const unfinished = !/^(done|retired)$/i.test((r[st] ?? '').trim());
     if (unfinished && !((pl >= 0 && real(r[pl])) || (ow >= 0 && real(r[ow])))) errs.push(`requirement ${r[i]} is ${gap ? 'a gap' : `unfinished (${(r[st] ?? '').trim() || 'no status'})`} with no plan or owner (fill the plan or owner cell)`);
@@ -96,7 +98,7 @@ const all = new Set(rows.map((r) => r[cId]));
 const leaves = rows.filter((r) => !parents.has(r[cId]));
 const byId = new Map(leaves.map((r) => [r[cId], r]));
 const bad = [];
-for (const r of leaves) for (const d of (r[cDep] ?? '').split(/[,\s]+/).filter((d) => d && d !== '-')) if (!all.has(d)) bad.push(`${r[cId]}: unknown dependency ${d}`);
+for (const r of leaves) for (const d of (r[cDep] ?? '').split(SEP).filter((d) => d && d !== '-')) if (!all.has(d)) bad.push(`${r[cId]}: unknown dependency ${d}`);
 if (bad.length) { console.error(`wbs-schedule: ${bad.join('; ')}`); process.exit(1); }
 
 const isWait = (r) => (r[cKind] ?? '').toLowerCase() === 'wait';
@@ -110,7 +112,7 @@ function path(id, k) { // k 0 = P50, 1 = P90; returns [sum, ids]
   if (state[id] === 1) { cyc = id; return [0, []]; }
   state[id] = 1;
   const r = byId.get(id); let best = [0, []];
-  for (const d of (r?.[cDep] ?? '').split(/[,\s]+/).filter((d) => byId.has(d))) { const p = path(d, k); if (p[0] > best[0] || !best[1].length) best = p; }
+  for (const d of (r?.[cDep] ?? '').split(SEP).filter((d) => byId.has(d))) { const p = path(d, k); if (p[0] > best[0] || !best[1].length) best = p; }
   const own = r && !isWait(r) ? (est(r[cEst]) ?? [0, 0])[k] : 0;
   state[id] = 2;
   return (memo[key] = [best[0] + own, [...best[1], ...(r && !isWait(r) ? [id] : [])]]);
@@ -120,7 +122,7 @@ if (cyc) { console.error(`wbs-schedule: dependency cycle at ${cyc}`); process.ex
 // Coverage (only when the WBS has a `req` column or the requirement list has `blocks`; skipped for `Size: small`): requirement list <-> leaves.
 // Requirement list = first table with (`id`|`slice_id`) + (`requirement`|`blocks`) and no `depends on`; optional `status`, `plan`|`plan_stage`, `owner`|`lane`.
 // A block list (`block` + `used_by`) also links leaves to requirements.
-const ids = (v) => (real(v) ? v : '').split(/[,\s]+/).filter((d) => d && d !== '-');
+const ids = (v) => (real(v) ? v : '').split(SEP).filter((d) => d && d !== '-');
 const low = (t) => t[0].map((c) => c.toLowerCase());
 const [[rh = [], ...rr] = []] = tables(text).filter((t) => { const h = low(t); return (h.includes('id') || h.includes('slice_id')) && (h.includes('requirement') || h.includes('blocks')) && !h.includes('depends on'); });
 const rc = (...n) => rh.findIndex((c) => n.includes(c.toLowerCase()));
